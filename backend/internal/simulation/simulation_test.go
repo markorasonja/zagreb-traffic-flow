@@ -4,6 +4,8 @@ import (
 	"math"
 	"reflect"
 	"testing"
+
+	"github.com/markorasonja/zagreb-traffic-flow/backend/internal/network"
 )
 
 const testRoadLength = 1000
@@ -16,8 +18,8 @@ var testDriver = Driver{
 	ComfortDeceleration: 2,
 }
 
-func testRoad() Road {
-	return Road{ID: "r1", Points: []Point{{}, {X: testRoadLength / 2}, {}}}
+func testRoad() network.Road {
+	return network.Road{ID: "r1", Points: []network.Point{{}, {X: testRoadLength / 2}, {}}}
 }
 
 func testVehicle(id int, position, speed float64) Vehicle {
@@ -26,7 +28,7 @@ func testVehicle(id int, position, speed float64) Vehicle {
 
 func newTestSimulation(t *testing.T, vehicles ...Vehicle) *Simulation {
 	t.Helper()
-	s, err := New([]Road{testRoad()}, vehicles)
+	s, err := New([]network.Road{testRoad()}, vehicles)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,22 +102,24 @@ func TestResetRestoresInitialState(t *testing.T) {
 
 func TestNewRejectsInvalidInput(t *testing.T) {
 	road, vehicle := testRoad(), testVehicle(1, 0, 0)
+	openRoad := testRoad()
+	openRoad.To = 1
 	unknownRoad, noDriver := vehicle, vehicle
 	unknownRoad.RoadID = "r2"
 	noDriver.Driver = Driver{}
 
 	tests := map[string]struct {
-		roads    []Road
+		roads    []network.Road
 		vehicles []Vehicle
 	}{
-		"duplicate road":       {roads: []Road{road, road}},
-		"road without length":  {roads: []Road{{ID: "r1"}}},
-		"open road":            {roads: []Road{{ID: "r1", Points: []Point{{}, {X: 1}}}}},
-		"unknown road":         {roads: []Road{road}, vehicles: []Vehicle{unknownRoad}},
-		"missing driver":       {roads: []Road{road}, vehicles: []Vehicle{noDriver}},
-		"position off road":    {roads: []Road{road}, vehicles: []Vehicle{testVehicle(1, testRoadLength, 0)}},
-		"duplicate vehicle":    {roads: []Road{road}, vehicles: []Vehicle{vehicle, testVehicle(1, 50, 0)}},
-		"overlapping vehicles": {roads: []Road{road}, vehicles: []Vehicle{vehicle, testVehicle(2, 3, 0)}},
+		"duplicate road":       {roads: []network.Road{road, road}},
+		"road without length":  {roads: []network.Road{{ID: "r1"}}},
+		"vehicle on open road": {roads: []network.Road{openRoad}, vehicles: []Vehicle{vehicle}},
+		"unknown road":         {roads: []network.Road{road}, vehicles: []Vehicle{unknownRoad}},
+		"missing driver":       {roads: []network.Road{road}, vehicles: []Vehicle{noDriver}},
+		"position off road":    {roads: []network.Road{road}, vehicles: []Vehicle{testVehicle(1, testRoadLength, 0)}},
+		"duplicate vehicle":    {roads: []network.Road{road}, vehicles: []Vehicle{vehicle, testVehicle(1, 50, 0)}},
+		"overlapping vehicles": {roads: []network.Road{road}, vehicles: []Vehicle{vehicle, testVehicle(2, 3, 0)}},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {

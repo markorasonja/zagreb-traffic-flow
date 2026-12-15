@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"math"
 	"slices"
+
+	"github.com/markorasonja/zagreb-traffic-flow/backend/internal/network"
 )
 
 // TimeStep is the simulated duration of one step in seconds.
@@ -38,14 +40,14 @@ type lane struct {
 
 type Simulation struct {
 	tick          uint64
-	roads         []Road
+	roads         []network.Road
 	lanes         []lane
 	initial       []Vehicle
 	vehicles      []Vehicle
 	accelerations []float64
 }
 
-func New(roads []Road, vehicles []Vehicle) (*Simulation, error) {
+func New(roads []network.Road, vehicles []Vehicle) (*Simulation, error) {
 	s := &Simulation{
 		roads:         slices.Clone(roads),
 		initial:       slices.Clone(vehicles),
@@ -61,9 +63,6 @@ func New(roads []Road, vehicles []Vehicle) (*Simulation, error) {
 		if r.Length() <= 0 {
 			return nil, fmt.Errorf("road %q has no length", r.ID)
 		}
-		if !r.closed() {
-			return nil, fmt.Errorf("road %q is not a loop", r.ID)
-		}
 		laneByRoad[r.ID] = i
 		s.lanes = append(s.lanes, lane{length: r.Length()})
 	}
@@ -78,6 +77,9 @@ func New(roads []Road, vehicles []Vehicle) (*Simulation, error) {
 		laneIndex, exists := laneByRoad[v.RoadID]
 		if !exists {
 			return nil, fmt.Errorf("vehicle %d is on unknown road %q", v.ID, v.RoadID)
+		}
+		if r := roads[laneIndex]; r.From != r.To {
+			return nil, fmt.Errorf("vehicle %d is on road %q, which is not a loop", v.ID, r.ID)
 		}
 		l := &s.lanes[laneIndex]
 		if v.Position < 0 || v.Position >= l.length {
@@ -171,7 +173,7 @@ func (s *Simulation) Time() float64 {
 }
 
 // Roads returns a copy of the roads.
-func (s *Simulation) Roads() []Road {
+func (s *Simulation) Roads() []network.Road {
 	return slices.Clone(s.roads)
 }
 
