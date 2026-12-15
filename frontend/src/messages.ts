@@ -1,0 +1,18 @@
+export type Point = { x: number; y: number };
+
+export type Road = { id: string; start: Point; end: Point };
+
+export type Vehicle = { id: number; roadId: string; position: number };
+
+export type Network = { type: "network"; roads: Road[] };
+
+export type Snapshot = {
+  type: "snapshot";
+  time: number;
+  running: boolean;
+  vehicles: Vehicle[];
+};
+
+export type ServerMessage = Network | Snapshot;
+
+export type Command = "start" | "pause" | "reset";
