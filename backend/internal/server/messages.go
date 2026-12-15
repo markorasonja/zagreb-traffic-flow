@@ -24,26 +24,27 @@ type pointDTO struct {
 }
 
 type roadDTO struct {
-	ID    string   `json:"id"`
-	Start pointDTO `json:"start"`
-	End   pointDTO `json:"end"`
+	ID     string     `json:"id"`
+	Points []pointDTO `json:"points"`
 }
 
 type vehicleDTO struct {
 	ID       int     `json:"id"`
 	RoadID   string  `json:"roadId"`
 	Position float64 `json:"position"`
+	Speed    float64 `json:"speed"`
+	Length   float64 `json:"length"`
 }
 
 func newNetworkMessage(sim *simulation.Simulation) networkMessage {
 	roads := sim.Roads()
 	message := networkMessage{Type: "network", Roads: make([]roadDTO, 0, len(roads))}
 	for _, r := range roads {
-		message.Roads = append(message.Roads, roadDTO{
-			ID:    r.ID,
-			Start: pointDTO(r.Start),
-			End:   pointDTO(r.End),
-		})
+		road := roadDTO{ID: r.ID, Points: make([]pointDTO, 0, len(r.Points))}
+		for _, p := range r.Points {
+			road.Points = append(road.Points, pointDTO(p))
+		}
+		message.Roads = append(message.Roads, road)
 	}
 	return message
 }
@@ -61,6 +62,8 @@ func newSnapshotMessage(sim *simulation.Simulation, running bool) snapshotMessag
 			ID:       v.ID,
 			RoadID:   v.RoadID,
 			Position: v.Position,
+			Speed:    v.Speed,
+			Length:   v.Length,
 		})
 	}
 	return message

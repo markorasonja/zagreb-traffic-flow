@@ -14,7 +14,10 @@ const (
 	commandStart command = "start"
 	commandPause command = "pause"
 	commandReset command = "reset"
+	commandBrake command = "brake"
 )
+
+const brakingVehicleID = 1
 
 const tickInterval = time.Duration(simulation.TimeStep * float64(time.Second))
 
@@ -77,6 +80,8 @@ func (l *loop) handle(c command) {
 	case commandReset:
 		l.running = false
 		l.sim.Reset()
+	case commandBrake:
+		l.sim.Brake(brakingVehicleID)
 	default:
 		return
 	}

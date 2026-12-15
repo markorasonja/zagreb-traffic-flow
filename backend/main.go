@@ -10,24 +10,26 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/markorasonja/zagreb-traffic-flow/backend/internal/scenario"
 	"github.com/markorasonja/zagreb-traffic-flow/backend/internal/server"
-	"github.com/markorasonja/zagreb-traffic-flow/backend/internal/simulation"
 )
 
 func main() {
 	addr := flag.String("addr", "localhost:8080", "HTTP listen address")
+	vehicles := flag.Int("vehicles", 24, "number of vehicles")
+	seed := flag.Uint64("seed", 1, "random seed")
 	flag.Parse()
 
-	if err := run(*addr); err != nil {
+	if err := run(*addr, *vehicles, *seed); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func run(addr string) error {
+func run(addr string, vehicles int, seed uint64) error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	sim, err := newSimulation()
+	sim, err := scenario.Ring(vehicles, seed)
 	if err != nil {
 		return err
 	}
@@ -47,15 +49,4 @@ func run(addr string) error {
 		return err
 	}
 	return nil
-}
-
-func newSimulation() (*simulation.Simulation, error) {
-	return simulation.New(
-		[]simulation.Road{{
-			ID:    "road-1",
-			Start: simulation.Point{X: 0, Y: 0},
-			End:   simulation.Point{X: 300, Y: 0},
-		}},
-		[]simulation.Vehicle{{ID: 1, RoadID: "road-1", Speed: 13.9}},
-	)
 }

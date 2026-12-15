@@ -3,6 +3,7 @@
 package simulation
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"slices"
@@ -11,74 +12,157 @@ import (
 // TimeStep is the simulated duration of one step in seconds.
 const TimeStep = 0.1
 
-type Point struct {
-	X, Y float64
-}
+const (
+	brakeDeceleration = 3.0
+	brakeSteps        = 40
+)
 
-// Road is a straight one-way road.
-type Road struct {
-	ID         string
-	Start, End Point
-}
-
-func (r Road) Length() float64 {
-	return math.Hypot(r.End.X-r.Start.X, r.End.Y-r.Start.Y)
-}
-
-// Vehicle position is the distance from the start of its road.
+// Vehicle position is the distance of its front bumper from the start of its road.
 type Vehicle struct {
 	ID       int
 	RoadID   string
 	Position float64
 	Speed    float64
+	Length   float64
+	Driver   Driver
+
+	brakeStepsLeft int
+}
+
+// lane lists vehicle indexes in driving order.
+// Each vehicle follows the next one and the last follows the first.
+type lane struct {
+	length   float64
+	vehicles []int
 }
 
 type Simulation struct {
-	tick     uint64
-	roads    []Road
-	lengths  map[string]float64
-	initial  []Vehicle
-	vehicles []Vehicle
+	tick          uint64
+	roads         []Road
+	lanes         []lane
+	initial       []Vehicle
+	vehicles      []Vehicle
+	accelerations []float64
 }
 
 func New(roads []Road, vehicles []Vehicle) (*Simulation, error) {
-	lengths := make(map[string]float64, len(roads))
-	for _, r := range roads {
-		if _, exists := lengths[r.ID]; exists {
+	s := &Simulation{
+		roads:         slices.Clone(roads),
+		initial:       slices.Clone(vehicles),
+		vehicles:      slices.Clone(vehicles),
+		accelerations: make([]float64, len(vehicles)),
+	}
+
+	laneByRoad := make(map[string]int, len(roads))
+	for i, r := range roads {
+		if _, exists := laneByRoad[r.ID]; exists {
 			return nil, fmt.Errorf("duplicate road %q", r.ID)
 		}
 		if r.Length() <= 0 {
 			return nil, fmt.Errorf("road %q has no length", r.ID)
 		}
-		lengths[r.ID] = r.Length()
+		if !r.closed() {
+			return nil, fmt.Errorf("road %q is not a loop", r.ID)
+		}
+		laneByRoad[r.ID] = i
+		s.lanes = append(s.lanes, lane{length: r.Length()})
 	}
-	for _, v := range vehicles {
-		if _, exists := lengths[v.RoadID]; !exists {
+
+	ids := make(map[int]struct{}, len(vehicles))
+	for i, v := range vehicles {
+		if _, exists := ids[v.ID]; exists {
+			return nil, fmt.Errorf("duplicate vehicle %d", v.ID)
+		}
+		ids[v.ID] = struct{}{}
+
+		laneIndex, exists := laneByRoad[v.RoadID]
+		if !exists {
 			return nil, fmt.Errorf("vehicle %d is on unknown road %q", v.ID, v.RoadID)
 		}
+		l := &s.lanes[laneIndex]
+		if v.Position < 0 || v.Position >= l.length {
+			return nil, fmt.Errorf("vehicle %d is outside road %q", v.ID, v.RoadID)
+		}
+		if v.Speed < 0 || v.Length <= 0 || !v.Driver.valid() {
+			return nil, fmt.Errorf("vehicle %d has invalid parameters", v.ID)
+		}
+		l.vehicles = append(l.vehicles, i)
 	}
-	return &Simulation{
-		roads:    slices.Clone(roads),
-		lengths:  lengths,
-		initial:  slices.Clone(vehicles),
-		vehicles: slices.Clone(vehicles),
-	}, nil
+
+	for _, l := range s.lanes {
+		slices.SortFunc(l.vehicles, func(a, b int) int {
+			return cmp.Compare(vehicles[a].Position, vehicles[b].Position)
+		})
+		for i := range l.vehicles {
+			if len(l.vehicles) > 1 && s.gap(l, i) <= 0 {
+				return nil, fmt.Errorf("vehicle %d overlaps the vehicle ahead", vehicles[l.vehicles[i]].ID)
+			}
+		}
+	}
+	return s, nil
 }
 
 // Step advances the simulation by TimeStep.
-// Vehicles that reach the end of a road return to its start.
+// All accelerations are computed before any vehicle moves.
 func (s *Simulation) Step() {
 	s.tick++
+	for _, l := range s.lanes {
+		for i, index := range l.vehicles {
+			s.accelerations[index] = s.acceleration(l, i)
+		}
+	}
+	for _, l := range s.lanes {
+		for _, index := range l.vehicles {
+			v := &s.vehicles[index]
+			v.Speed = math.Max(0, v.Speed+s.accelerations[index]*TimeStep)
+			v.Position = math.Mod(v.Position+v.Speed*TimeStep, l.length)
+			v.brakeStepsLeft = max(0, v.brakeStepsLeft-1)
+		}
+	}
+}
+
+func (s *Simulation) acceleration(l lane, i int) float64 {
+	v := s.vehicles[l.vehicles[i]]
+	var acceleration float64
+	if len(l.vehicles) == 1 {
+		acceleration = v.Driver.freeAcceleration(v.Speed)
+	} else {
+		leader := s.vehicles[l.leader(i)]
+		acceleration = v.Driver.followingAcceleration(v.Speed, s.gap(l, i), leader.Speed)
+	}
+	if v.brakeStepsLeft > 0 {
+		acceleration = math.Min(acceleration, -brakeDeceleration)
+	}
+	return acceleration
+}
+
+func (l lane) leader(i int) int {
+	return l.vehicles[(i+1)%len(l.vehicles)]
+}
+
+// gap returns the distance to the rear bumper of the vehicle ahead.
+func (s *Simulation) gap(l lane, i int) float64 {
+	v, leader := s.vehicles[l.vehicles[i]], s.vehicles[l.leader(i)]
+	distance := leader.Position - v.Position
+	if distance < 0 {
+		distance += l.length
+	}
+	return distance - leader.Length
+}
+
+// Brake makes a vehicle brake for a few seconds. Unknown vehicles are ignored.
+func (s *Simulation) Brake(vehicleID int) {
 	for i := range s.vehicles {
-		v := &s.vehicles[i]
-		v.Position = math.Mod(v.Position+v.Speed*TimeStep, s.lengths[v.RoadID])
+		if s.vehicles[i].ID == vehicleID {
+			s.vehicles[i].brakeStepsLeft = brakeSteps
+		}
 	}
 }
 
 // Reset restores the initial state.
 func (s *Simulation) Reset() {
 	s.tick = 0
-	s.vehicles = slices.Clone(s.initial)
+	copy(s.vehicles, s.initial)
 }
 
 // Time returns the simulated time in seconds.

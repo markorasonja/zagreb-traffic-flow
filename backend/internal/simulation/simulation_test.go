@@ -2,68 +2,120 @@ package simulation
 
 import (
 	"math"
-	"slices"
+	"reflect"
 	"testing"
 )
 
-func newTestSimulation(t *testing.T) *Simulation {
+const testRoadLength = 1000
+
+var testDriver = Driver{
+	DesiredSpeed:        14,
+	TimeGap:             1,
+	MinGap:              2,
+	MaxAcceleration:     1,
+	ComfortDeceleration: 2,
+}
+
+func testRoad() Road {
+	return Road{ID: "r1", Points: []Point{{}, {X: testRoadLength / 2}, {}}}
+}
+
+func testVehicle(id int, position, speed float64) Vehicle {
+	return Vehicle{ID: id, RoadID: "r1", Position: position, Speed: speed, Length: 4.5, Driver: testDriver}
+}
+
+func newTestSimulation(t *testing.T, vehicles ...Vehicle) *Simulation {
 	t.Helper()
-	s, err := New(
-		[]Road{{ID: "r1", End: Point{X: 60, Y: 80}}},
-		[]Vehicle{{ID: 1, RoadID: "r1", Speed: 10}},
-	)
+	s, err := New([]Road{testRoad()}, vehicles)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return s
 }
 
-func steps(s *Simulation, n int) {
-	for range n {
+func TestFreeVehicleReachesDesiredSpeed(t *testing.T) {
+	s := newTestSimulation(t, testVehicle(1, 0, 0))
+	for range 1000 {
+		s.Step()
+		if speed := s.Vehicles()[0].Speed; speed > testDriver.DesiredSpeed {
+			t.Fatalf("speed %v exceeds desired speed", speed)
+		}
+	}
+	if speed := s.Vehicles()[0].Speed; speed < 0.99*testDriver.DesiredSpeed {
+		t.Errorf("speed = %v, want about %v", speed, testDriver.DesiredSpeed)
+	}
+	if math.Abs(s.Time()-100) > 1e-9 {
+		t.Errorf("time = %v, want 100", s.Time())
+	}
+}
+
+func TestVehicleStopsBehindStoppedVehicle(t *testing.T) {
+	stopped := testVehicle(2, 300, 0)
+	s := newTestSimulation(t, testVehicle(1, 0, 14), stopped)
+	for range 1000 {
+		s.vehicles[1].brakeStepsLeft = brakeSteps
 		s.Step()
 	}
-}
-
-func assertClose(t *testing.T, name string, got, want float64) {
-	t.Helper()
-	if math.Abs(got-want) > 1e-6 {
-		t.Errorf("%s = %v, want %v", name, got, want)
+	v := s.Vehicles()[0]
+	gap := stopped.Position - stopped.Length - v.Position
+	if v.Speed > 0.05 || gap < 1.5 || gap > 3 {
+		t.Errorf("speed = %v, gap = %v, want a stop about %v m behind", v.Speed, gap, testDriver.MinGap)
 	}
 }
 
-func TestStepAdvancesTimeAndPosition(t *testing.T) {
-	s := newTestSimulation(t)
-	steps(s, 25)
-	assertClose(t, "time", s.Time(), 2.5)
-	assertClose(t, "position", s.Vehicles()[0].Position, 25)
+func TestVehicleFollowsAcrossRoadEnd(t *testing.T) {
+	s := newTestSimulation(t, testVehicle(1, 990, 14), testVehicle(2, 10, 0))
+	s.Step()
+	if speed := s.Vehicles()[0].Speed; speed >= 14 {
+		t.Errorf("speed = %v, want braking", speed)
+	}
 }
 
-func TestVehicleReturnsToRoadStart(t *testing.T) {
-	s := newTestSimulation(t)
-	steps(s, 105)
-	assertClose(t, "position", s.Vehicles()[0].Position, 5)
+func TestInputOrderDoesNotAffectResult(t *testing.T) {
+	a, b, c := testVehicle(1, 0, 10), testVehicle(2, 30, 5), testVehicle(3, 60, 8)
+	first := newTestSimulation(t, a, b, c)
+	second := newTestSimulation(t, c, a, b)
+	for range 500 {
+		first.Step()
+		second.Step()
+	}
+	x, y := first.Vehicles(), second.Vehicles()
+	if !reflect.DeepEqual(x, []Vehicle{y[1], y[2], y[0]}) {
+		t.Errorf("results differ:\n%v\n%v", x, y)
+	}
 }
 
 func TestResetRestoresInitialState(t *testing.T) {
-	s := newTestSimulation(t)
+	s := newTestSimulation(t, testVehicle(1, 0, 0), testVehicle(2, 50, 0))
 	want := s.Vehicles()
-	steps(s, 10)
+	s.Brake(1)
+	for range 10 {
+		s.Step()
+	}
 	s.Reset()
-	assertClose(t, "time", s.Time(), 0)
-	if got := s.Vehicles(); !slices.Equal(got, want) {
-		t.Errorf("vehicles = %v, want %v", got, want)
+	if got := s.Vehicles(); s.Time() != 0 || !reflect.DeepEqual(got, want) {
+		t.Errorf("time = %v, vehicles = %v, want %v", s.Time(), got, want)
 	}
 }
 
 func TestNewRejectsInvalidInput(t *testing.T) {
-	road := Road{ID: "r1", End: Point{X: 100}}
+	road, vehicle := testRoad(), testVehicle(1, 0, 0)
+	unknownRoad, noDriver := vehicle, vehicle
+	unknownRoad.RoadID = "r2"
+	noDriver.Driver = Driver{}
+
 	tests := map[string]struct {
 		roads    []Road
 		vehicles []Vehicle
 	}{
-		"duplicate road":   {roads: []Road{road, road}},
-		"zero length road": {roads: []Road{{ID: "r1"}}},
-		"unknown road":     {roads: []Road{road}, vehicles: []Vehicle{{ID: 1, RoadID: "r2"}}},
+		"duplicate road":       {roads: []Road{road, road}},
+		"road without length":  {roads: []Road{{ID: "r1"}}},
+		"open road":            {roads: []Road{{ID: "r1", Points: []Point{{}, {X: 1}}}}},
+		"unknown road":         {roads: []Road{road}, vehicles: []Vehicle{unknownRoad}},
+		"missing driver":       {roads: []Road{road}, vehicles: []Vehicle{noDriver}},
+		"position off road":    {roads: []Road{road}, vehicles: []Vehicle{testVehicle(1, testRoadLength, 0)}},
+		"duplicate vehicle":    {roads: []Road{road}, vehicles: []Vehicle{vehicle, testVehicle(1, 50, 0)}},
+		"overlapping vehicles": {roads: []Road{road}, vehicles: []Vehicle{vehicle, testVehicle(2, 3, 0)}},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
