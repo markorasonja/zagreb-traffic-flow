@@ -1,26 +1,31 @@
+import type { Camera } from "./camera";
 import { pointAt, type RoadGeometry } from "./geometry";
 import type { Vehicle } from "./messages";
 
 const ROAD_WIDTH = 5;
 const VEHICLE_WIDTH = 2;
-const PADDING = 10;
+const MIN_ROAD_PIXELS = 1.5;
 const FULL_SPEED = 50 / 3.6;
 
-// Draws the world in metres, scaled to fit the canvas with the y axis pointing up.
+// Draws the world in metres with the y axis pointing up.
 export function drawScene(
   context: CanvasRenderingContext2D,
+  camera: Camera,
   roads: Map<string, RoadGeometry>,
   vehicles: Vehicle[],
 ) {
   const { width, height } = context.canvas;
   context.resetTransform();
   context.clearRect(0, 0, width, height);
-  if (roads.size === 0) return;
 
-  fitToRoads(context, roads);
+  const scale = camera.scale * devicePixelRatio;
+  context.translate(width / 2, height / 2);
+  context.scale(scale, -scale);
+  context.translate(-camera.center.x, -camera.center.y);
 
-  context.strokeStyle = "#d2d6dc";
-  context.lineWidth = ROAD_WIDTH;
+  context.strokeStyle = "#b8c0cc";
+  context.lineWidth = Math.max(ROAD_WIDTH, MIN_ROAD_PIXELS / camera.scale);
+  context.lineCap = "round";
   context.lineJoin = "round";
   for (const { points } of roads.values()) {
     context.beginPath();
@@ -29,6 +34,7 @@ export function drawScene(
   }
 
   context.lineWidth = VEHICLE_WIDTH;
+  context.lineCap = "butt";
   for (const vehicle of vehicles) {
     const road = roads.get(vehicle.roadId);
     if (!road) continue;
@@ -40,30 +46,6 @@ export function drawScene(
     context.lineTo(front.x, front.y);
     context.stroke();
   }
-}
-
-function fitToRoads(context: CanvasRenderingContext2D, roads: Map<string, RoadGeometry>) {
-  const { width, height } = context.canvas;
-  let minX = Infinity;
-  let maxX = -Infinity;
-  let minY = Infinity;
-  let maxY = -Infinity;
-  for (const { points } of roads.values()) {
-    for (const { x, y } of points) {
-      minX = Math.min(minX, x);
-      maxX = Math.max(maxX, x);
-      minY = Math.min(minY, y);
-      maxY = Math.max(maxY, y);
-    }
-  }
-
-  const scale = Math.min(
-    width / (maxX - minX + 2 * PADDING),
-    height / (maxY - minY + 2 * PADDING),
-  );
-  context.translate(width / 2, height / 2);
-  context.scale(scale, -scale);
-  context.translate(-(minX + maxX) / 2, -(minY + maxY) / 2);
 }
 
 // Maps speed from red (stopped) to green (full speed).

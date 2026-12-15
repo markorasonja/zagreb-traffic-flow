@@ -60,4 +60,25 @@ canvas {
   aspect-ratio: 16 / 9;
   background: #ffffff;
   border: 1px solid #d2d6dc;
+  cursor: grab;
+  touch-action: none;
+}
+
+canvas:active {
+  cursor: grabbing;
+}
+
+.map {
+  position: relative;
+}
+
+.map button {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+footer {
+  margin-top: 8px;
+  font-size: 13px;
 }

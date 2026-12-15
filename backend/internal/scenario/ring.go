@@ -6,6 +6,7 @@ import (
 	"math"
 	"math/rand/v2"
 
+	"github.com/markorasonja/zagreb-traffic-flow/backend/internal/network"
 	"github.com/markorasonja/zagreb-traffic-flow/backend/internal/simulation"
 )
 
@@ -23,7 +24,7 @@ func Ring(vehicleCount int, seed uint64) (*simulation.Simulation, error) {
 		return nil, errors.New("ring needs at least one vehicle")
 	}
 
-	road := simulation.Road{ID: "ring", Points: circle()}
+	road := network.Road{ID: "ring", Points: circle()}
 	spacing := road.Length() / float64(vehicleCount)
 	random := rand.New(rand.NewPCG(seed, 0))
 
@@ -37,7 +38,7 @@ func Ring(vehicleCount int, seed uint64) (*simulation.Simulation, error) {
 			Driver:   randomDriver(random),
 		}
 	}
-	return simulation.New([]simulation.Road{road}, vehicles)
+	return simulation.New([]network.Road{road}, vehicles)
 }
 
 func randomDriver(random *rand.Rand) simulation.Driver {
@@ -53,12 +54,12 @@ func randomDriver(random *rand.Rand) simulation.Driver {
 	}
 }
 
-func circle() []simulation.Point {
+func circle() []network.Point {
 	radius := ringLength / (2 * math.Pi)
-	points := make([]simulation.Point, ringSegments+1)
+	points := make([]network.Point, ringSegments+1)
 	for i := range ringSegments {
 		angle := 2 * math.Pi * float64(i) / ringSegments
-		points[i] = simulation.Point{X: radius * math.Cos(angle), Y: radius * math.Sin(angle)}
+		points[i] = network.Point{X: radius * math.Cos(angle), Y: radius * math.Sin(angle)}
 	}
 	points[ringSegments] = points[0]
 	return points

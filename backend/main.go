@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"fmt"
 	"log"
 	"net/http"
 	"os/signal"
@@ -12,27 +13,39 @@ import (
 
 	"github.com/markorasonja/zagreb-traffic-flow/backend/internal/scenario"
 	"github.com/markorasonja/zagreb-traffic-flow/backend/internal/server"
+	"github.com/markorasonja/zagreb-traffic-flow/backend/internal/simulation"
 )
 
 func main() {
 	addr := flag.String("addr", "localhost:8080", "HTTP listen address")
-	vehicles := flag.Int("vehicles", 24, "number of vehicles")
-	seed := flag.Uint64("seed", 1, "random seed")
+	name := flag.String("scenario", "ring", "scenario to run: ring or zagreb")
+	vehicles := flag.Int("vehicles", 24, "number of vehicles in the ring scenario")
+	seed := flag.Uint64("seed", 1, "random seed in the ring scenario")
 	flag.Parse()
 
-	if err := run(*addr, *vehicles, *seed); err != nil {
+	sim, err := load(*name, *vehicles, *seed)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if err := run(*addr, sim); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func run(addr string, vehicles int, seed uint64) error {
+func load(name string, vehicles int, seed uint64) (*simulation.Simulation, error) {
+	switch name {
+	case "ring":
+		return scenario.Ring(vehicles, seed)
+	case "zagreb":
+		return scenario.Zagreb()
+	default:
+		return nil, fmt.Errorf("unknown scenario %q", name)
+	}
+}
+
+func run(addr string, sim *simulation.Simulation) error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-
-	sim, err := scenario.Ring(vehicles, seed)
-	if err != nil {
-		return err
-	}
 
 	srv := &http.Server{
 		Addr:              addr,

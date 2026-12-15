@@ -2,7 +2,7 @@
 
 A small traffic simulator for the streets of Zagreb.
 
-Vehicles follow each other on a circular road using the Intelligent Driver Model. In dense traffic, one braking vehicle can cause a jam that travels backwards.
+The `zagreb` scenario shows the roads of the city centre. In the `ring` scenario, vehicles follow each other on a circular road using the Intelligent Driver Model. In dense traffic, one braking vehicle can cause a jam that travels backwards.
 
 ## Structure
 
@@ -20,7 +20,7 @@ cd backend
 go run .
 ```
 
-Options: `-vehicles` (default 24), `-seed` (default 1), `-addr` (default `localhost:8080`).
+Options: `-scenario` (`ring` or `zagreb`, default `ring`), `-vehicles` (default 24), `-seed` (default 1), `-addr` (default `localhost:8080`).
 
 Frontend:
 
@@ -38,3 +38,7 @@ Open http://localhost:5173 with both running.
 cd backend
 go test ./...
 ```
+
+## Map data
+
+Road data in `backend/internal/scenario/zagreb.json` is © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [Open Database License](https://opendatacommons.org/licenses/odbl/). The query used is in `zagreb.overpassql`.
