@@ -16,10 +16,29 @@ h1 {
   font-size: 24px;
 }
 
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+button {
+  min-width: 72px;
+  padding: 8px 12px;
+  font: inherit;
+}
+
+.status {
+  margin-left: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
 canvas {
   display: block;
   box-sizing: border-box;
   width: 100%;
+  aspect-ratio: 16 / 9;
   background: #ffffff;
   border: 1px solid #d2d6dc;
 }

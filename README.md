@@ -9,7 +9,7 @@ A small traffic simulator for the streets of Zagreb.
 
 ## Run
 
-Requires Go 1.24+ and Node.js 22.12+.
+Requires Go 1.26+ and Node.js 22.12+.
 
 Backend:
 
@@ -24,4 +24,13 @@ Frontend:
 cd frontend
 npm install
 npm run dev
+```
+
+Open http://localhost:5173 with both running.
+
+## Test
+
+```bash
+cd backend
+go test ./...
 ```
