@@ -25,6 +25,10 @@ export function App() {
         </span>
       </div>
       <SimulationCanvas network={network} timeline={timeline} />
+      <footer>
+        Map data ©{" "}
+        <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>
+      </footer>
     </main>
   );
 }

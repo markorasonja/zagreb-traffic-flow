@@ -1,8 +1,11 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, type PointerEvent, type RefObject } from "react";
+import { fitCamera, pan, zoomAt, type Camera } from "./camera";
 import { drawScene } from "./draw";
 import { buildGeometry } from "./geometry";
 import { interpolateVehicles, type Timeline } from "./interpolation";
 import type { Network } from "./messages";
+
+const ZOOM_SPEED = 0.002;
 
 type Props = {
   network: Network | null;
@@ -11,30 +14,63 @@ type Props = {
 
 export function SimulationCanvas({ network, timeline }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const camera = useRef<Camera | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current!;
     const context = canvas.getContext("2d")!;
     const roads = buildGeometry(network?.roads ?? []);
     let frame = 0;
+    camera.current = null;
 
     function render() {
-      const width = Math.round(canvas.clientWidth * devicePixelRatio);
-      const height = Math.round(canvas.clientHeight * devicePixelRatio);
+      const size = { width: canvas.clientWidth, height: canvas.clientHeight };
+      const width = Math.round(size.width * devicePixelRatio);
+      const height = Math.round(size.height * devicePixelRatio);
       if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width;
         canvas.height = height;
       }
-      const vehicles = timeline.current
-        ? interpolateVehicles(timeline.current, roads, performance.now())
-        : [];
-      drawScene(context, roads, vehicles);
+      camera.current ??= fitCamera(roads.values(), size);
+      if (camera.current) {
+        const vehicles = timeline.current
+          ? interpolateVehicles(timeline.current, roads, performance.now())
+          : [];
+        drawScene(context, camera.current, roads, vehicles);
+      }
       frame = requestAnimationFrame(render);
     }
 
+    function zoom(event: WheelEvent) {
+      event.preventDefault();
+      if (!camera.current) return;
+      const bounds = canvas.getBoundingClientRect();
+      const point = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+      const factor = Math.exp(-event.deltaY * ZOOM_SPEED);
+      camera.current = zoomAt(camera.current, point, bounds, factor);
+    }
+
     frame = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(frame);
+    canvas.addEventListener("wheel", zoom, { passive: false });
+    return () => {
+      cancelAnimationFrame(frame);
+      canvas.removeEventListener("wheel", zoom);
+    };
   }, [network, timeline]);
 
-  return <canvas ref={canvasRef} />;
+  function drag(event: PointerEvent<HTMLCanvasElement>) {
+    if (event.buttons !== 1 || !camera.current) return;
+    camera.current = pan(camera.current, event.movementX, event.movementY);
+  }
+
+  return (
+    <div className="map">
+      <canvas
+        ref={canvasRef}
+        onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
+        onPointerMove={drag}
+      />
+      <button onClick={() => (camera.current = null)}>Reset view</button>
+    </div>
+  );
 }
