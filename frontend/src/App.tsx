@@ -14,8 +14,14 @@ export function App() {
         <button disabled={!connected} onClick={() => send("reset")}>
           Reset
         </button>
+        <button disabled={!connected || !running} onClick={() => send("brake")}>
+          Brake one vehicle
+        </button>
         <span className="status">
           {connected ? `${time.toFixed(1)} s` : "Connecting…"}
+        </span>
+        <span className="legend">
+          0 <span className="scale" /> 50 km/h
         </span>
       </div>
       <SimulationCanvas network={network} timeline={timeline} />

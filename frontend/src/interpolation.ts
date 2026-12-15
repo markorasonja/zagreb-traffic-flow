@@ -1,3 +1,4 @@
+import type { RoadGeometry } from "./geometry";
 import type { Snapshot, Vehicle } from "./messages";
 
 const SNAPSHOT_INTERVAL_MS = 100;
@@ -23,17 +24,22 @@ export function addSnapshot(
 }
 
 // Returns vehicles between the last two snapshots.
-// Vehicles that changed road or moved back to its start are not interpolated.
-export function interpolateVehicles(timeline: Timeline, now: number): Vehicle[] {
+// A lower position than before means the vehicle passed the start of its loop.
+export function interpolateVehicles(
+  timeline: Timeline,
+  roads: Map<string, RoadGeometry>,
+  now: number,
+): Vehicle[] {
   const progress = Math.min((now - timeline.receivedAt) / SNAPSHOT_INTERVAL_MS, 1);
   const previous = new Map(timeline.previous.vehicles.map((v) => [v.id, v]));
 
   return timeline.current.vehicles.map((vehicle) => {
     const from = previous.get(vehicle.id);
-    if (!from || from.roadId !== vehicle.roadId || from.position > vehicle.position) {
-      return vehicle;
-    }
-    const position = from.position + (vehicle.position - from.position) * progress;
-    return { ...vehicle, position };
+    const road = roads.get(vehicle.roadId);
+    if (!from || !road || from.roadId !== vehicle.roadId) return vehicle;
+
+    let distance = vehicle.position - from.position;
+    if (distance < 0) distance += road.length;
+    return { ...vehicle, position: (from.position + distance * progress) % road.length };
   });
 }
