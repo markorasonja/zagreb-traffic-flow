@@ -1,5 +1,6 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { drawScene } from "./draw";
+import { buildGeometry } from "./geometry";
 import { interpolateVehicles, type Timeline } from "./interpolation";
 import type { Network } from "./messages";
 
@@ -14,6 +15,7 @@ export function SimulationCanvas({ network, timeline }: Props) {
   useEffect(() => {
     const canvas = canvasRef.current!;
     const context = canvas.getContext("2d")!;
+    const roads = buildGeometry(network?.roads ?? []);
     let frame = 0;
 
     function render() {
@@ -24,9 +26,9 @@ export function SimulationCanvas({ network, timeline }: Props) {
         canvas.height = height;
       }
       const vehicles = timeline.current
-        ? interpolateVehicles(timeline.current, performance.now())
+        ? interpolateVehicles(timeline.current, roads, performance.now())
         : [];
-      drawScene(context, network?.roads ?? [], vehicles);
+      drawScene(context, roads, vehicles);
       frame = requestAnimationFrame(render);
     }
 

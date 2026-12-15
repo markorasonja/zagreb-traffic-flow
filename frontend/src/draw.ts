@@ -1,49 +1,61 @@
-import type { Point, Road, Vehicle } from "./messages";
+import { pointAt, type RoadGeometry } from "./geometry";
+import type { Vehicle } from "./messages";
 
-const ROAD_WIDTH = 7;
-const VEHICLE_LENGTH = 4.5;
+const ROAD_WIDTH = 5;
 const VEHICLE_WIDTH = 2;
 const PADDING = 10;
+const FULL_SPEED = 50 / 3.6;
 
 // Draws the world in metres, scaled to fit the canvas with the y axis pointing up.
 export function drawScene(
   context: CanvasRenderingContext2D,
-  roads: Road[],
+  roads: Map<string, RoadGeometry>,
   vehicles: Vehicle[],
 ) {
   const { width, height } = context.canvas;
   context.resetTransform();
   context.clearRect(0, 0, width, height);
-  if (roads.length === 0) return;
+  if (roads.size === 0) return;
 
   fitToRoads(context, roads);
 
-  context.strokeStyle = "#9aa5b1";
+  context.strokeStyle = "#d2d6dc";
   context.lineWidth = ROAD_WIDTH;
-  for (const road of roads) {
+  context.lineJoin = "round";
+  for (const { points } of roads.values()) {
     context.beginPath();
-    context.moveTo(road.start.x, road.start.y);
-    context.lineTo(road.end.x, road.end.y);
+    for (const point of points) context.lineTo(point.x, point.y);
     context.stroke();
   }
 
-  const roadsById = new Map(roads.map((road) => [road.id, road]));
-  context.fillStyle = "#2563eb";
+  context.lineWidth = VEHICLE_WIDTH;
   for (const vehicle of vehicles) {
-    const road = roadsById.get(vehicle.roadId);
-    if (road) drawVehicle(context, road, vehicle.position);
+    const road = roads.get(vehicle.roadId);
+    if (!road) continue;
+    const front = pointAt(road, vehicle.position);
+    const rear = pointAt(road, vehicle.position - vehicle.length);
+    context.strokeStyle = speedColor(vehicle.speed);
+    context.beginPath();
+    context.moveTo(rear.x, rear.y);
+    context.lineTo(front.x, front.y);
+    context.stroke();
   }
 }
 
-function fitToRoads(context: CanvasRenderingContext2D, roads: Road[]) {
+function fitToRoads(context: CanvasRenderingContext2D, roads: Map<string, RoadGeometry>) {
   const { width, height } = context.canvas;
-  const points: Point[] = roads.flatMap((road) => [road.start, road.end]);
-  const xs = points.map((p) => p.x);
-  const ys = points.map((p) => p.y);
-  const minX = Math.min(...xs);
-  const maxX = Math.max(...xs);
-  const minY = Math.min(...ys);
-  const maxY = Math.max(...ys);
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const { points } of roads.values()) {
+    for (const { x, y } of points) {
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y);
+      maxY = Math.max(maxY, y);
+    }
+  }
 
   const scale = Math.min(
     width / (maxX - minX + 2 * PADDING),
@@ -54,16 +66,8 @@ function fitToRoads(context: CanvasRenderingContext2D, roads: Road[]) {
   context.translate(-(minX + maxX) / 2, -(minY + maxY) / 2);
 }
 
-function drawVehicle(context: CanvasRenderingContext2D, road: Road, position: number) {
-  const angle = Math.atan2(road.end.y - road.start.y, road.end.x - road.start.x);
-  context.save();
-  context.translate(road.start.x, road.start.y);
-  context.rotate(angle);
-  context.fillRect(
-    position - VEHICLE_LENGTH,
-    -VEHICLE_WIDTH / 2,
-    VEHICLE_LENGTH,
-    VEHICLE_WIDTH,
-  );
-  context.restore();
+// Maps speed from red (stopped) to green (full speed).
+function speedColor(speed: number): string {
+  const hue = 130 * Math.min(speed / FULL_SPEED, 1);
+  return `hsl(${hue} 75% 40%)`;
 }

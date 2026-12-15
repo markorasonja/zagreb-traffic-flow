@@ -9,15 +9,13 @@ import (
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
 
+	"github.com/markorasonja/zagreb-traffic-flow/backend/internal/scenario"
 	"github.com/markorasonja/zagreb-traffic-flow/backend/internal/simulation"
 )
 
 func newTestSimulation(t *testing.T) *simulation.Simulation {
 	t.Helper()
-	sim, err := simulation.New(
-		[]simulation.Road{{ID: "r1", End: simulation.Point{X: 100}}},
-		[]simulation.Vehicle{{ID: 1, RoadID: "r1", Speed: 10}},
-	)
+	sim, err := scenario.Ring(1, 1)
 	if err != nil {
 		t.Fatal(err)
 	}

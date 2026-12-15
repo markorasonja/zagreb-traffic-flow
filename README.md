@@ -2,6 +2,8 @@
 
 A small traffic simulator for the streets of Zagreb.
 
+Vehicles follow each other on a circular road using the Intelligent Driver Model. In dense traffic, one braking vehicle can cause a jam that travels backwards.
+
 ## Structure
 
 - `backend` – simulation engine (Go)
@@ -17,6 +19,8 @@ Backend:
 cd backend
 go run .
 ```
+
+Options: `-vehicles` (default 24), `-seed` (default 1), `-addr` (default `localhost:8080`).
 
 Frontend:
 
