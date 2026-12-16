@@ -34,7 +34,7 @@ func TestSameSeedGivesSameResult(t *testing.T) {
 	a, b, other := newRing(t, 24, 1), newRing(t, 24, 1), newRing(t, 24, 2)
 	for _, sim := range []*simulation.Simulation{a, b, other} {
 		run(sim, 500)
-		sim.Brake(1)
+		sim.Brake()
 		run(sim, 500)
 	}
 	if !reflect.DeepEqual(a.Vehicles(), b.Vehicles()) {
@@ -51,7 +51,7 @@ func TestDenseTrafficHasNoCollisions(t *testing.T) {
 		length := sim.Roads()[0].Length()
 		for step := range 5000 {
 			if step%500 == 0 {
-				sim.Brake(1)
+				sim.Brake()
 			}
 			sim.Step()
 			vehicles := sim.Vehicles()
@@ -88,7 +88,7 @@ func TestBrakingCausesLastingJamOnlyInDenseTraffic(t *testing.T) {
 		if speed := minSpeed(sim); speed < 8 {
 			t.Fatalf("%d vehicles: min speed before braking = %v, want free flow", tt.vehicles, speed)
 		}
-		sim.Brake(1)
+		sim.Brake()
 		run(sim, 600)
 		if jam := minSpeed(sim) < 1; jam != tt.wantJam {
 			t.Errorf("%d vehicles: jam = %v, want %v", tt.vehicles, jam, tt.wantJam)

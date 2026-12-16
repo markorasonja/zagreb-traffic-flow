@@ -17,8 +17,6 @@ const (
 	commandBrake command = "brake"
 )
 
-const brakingVehicleID = 1
-
 const tickInterval = time.Duration(simulation.TimeStep * float64(time.Second))
 
 // loop owns the simulation. Only the run goroutine accesses its state.
@@ -81,7 +79,7 @@ func (l *loop) handle(c command) {
 		l.running = false
 		l.sim.Reset()
 	case commandBrake:
-		l.sim.Brake(brakingVehicleID)
+		l.sim.Brake()
 	default:
 		return
 	}

@@ -31,7 +31,7 @@ func testVehicle(id int, position, speed float64) Vehicle {
 
 func newTestSimulation(t *testing.T, vehicles ...Vehicle) *Simulation {
 	t.Helper()
-	s, err := New([]network.Road{testRoad()}, vehicles, 1)
+	s, err := New([]network.Road{testRoad()}, vehicles, Demand{}, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +93,7 @@ func TestInputOrderDoesNotAffectResult(t *testing.T) {
 func TestResetRestoresInitialState(t *testing.T) {
 	s := newTestSimulation(t, testVehicle(1, 0, 0), testVehicle(2, 50, 0))
 	want := s.Vehicles()
-	s.Brake(1)
+	s.Brake()
 	for range 10 {
 		s.Step()
 	}
@@ -129,7 +129,7 @@ func TestNewRejectsInvalidInput(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			if _, err := New(tt.roads, tt.vehicles, 1); err == nil {
+			if _, err := New(tt.roads, tt.vehicles, Demand{}, 1); err == nil {
 				t.Error("expected an error")
 			}
 		})

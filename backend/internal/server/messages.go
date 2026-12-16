@@ -15,6 +15,8 @@ type snapshotMessage struct {
 	Type     string       `json:"type"`
 	Time     float64      `json:"time"`
 	Running  bool         `json:"running"`
+	Waiting  int          `json:"waiting"`
+	Arrived  int          `json:"arrived"`
 	Vehicles []vehicleDTO `json:"vehicles"`
 }
 
@@ -55,6 +57,8 @@ func newSnapshotMessage(sim *simulation.Simulation, running bool) snapshotMessag
 		Type:     "snapshot",
 		Time:     sim.Time(),
 		Running:  running,
+		Waiting:  sim.Waiting(),
+		Arrived:  sim.Arrived(),
 		Vehicles: make([]vehicleDTO, 0, len(vehicles)),
 	}
 	for _, v := range vehicles {
