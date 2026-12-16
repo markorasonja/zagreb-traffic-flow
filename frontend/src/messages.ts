@@ -10,6 +10,12 @@ export type Vehicle = {
   length: number;
 };
 
+export type Signal = {
+  roadId: string;
+  position: number;
+  light: "green" | "yellow" | "red";
+};
+
 export type Network = { type: "network"; roads: Road[] };
 
 export type Snapshot = {
@@ -18,6 +24,7 @@ export type Snapshot = {
   running: boolean;
   waiting: number;
   arrived: number;
+  signals: Signal[];
   vehicles: Vehicle[];
 };
 

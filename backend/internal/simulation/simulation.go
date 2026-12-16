@@ -61,10 +61,14 @@ type roadState struct {
 
 	startAngle float64
 	endAngle   float64
+	startNode  int
 	endNode    int
 	// junction is set when vehicles at the end of the road can be in conflict.
 	junction bool
 	stopLine float64
+	// controlled is set when the junction has traffic lights.
+	controlled bool
+	phase      int
 }
 
 type Simulation struct {
@@ -133,6 +137,7 @@ func (s *Simulation) addRoads(roads []network.Road) error {
 		}
 	}
 	s.addJunctions()
+	s.addSignals()
 	return nil
 }
 

@@ -17,6 +17,7 @@ const (
 	defaultSpeed      = 50
 	livingStreetSpeed = 10
 	signRange         = 30.0
+	signalRange       = 40.0
 )
 
 const (
@@ -153,6 +154,7 @@ func split(ways []element, nodes map[int64]element, points map[int64]network.Poi
 			segmentNodes := way.Nodes[start : i+1]
 			if forward {
 				road.Priority = priority(way.Tags, segmentNodes, nodes, points, "forward")
+				road.Signal = signal(segmentNodes, nodes, points, "forward")
 				roads = append(roads, road)
 			}
 			if backward {
@@ -160,6 +162,7 @@ func split(ways []element, nodes map[int64]element, points map[int64]network.Poi
 				segmentNodes = slices.Clone(segmentNodes)
 				slices.Reverse(segmentNodes)
 				road.Priority = priority(way.Tags, segmentNodes, nodes, points, "backward")
+				road.Signal = signal(segmentNodes, nodes, points, "backward")
 				roads = append(roads, road)
 			}
 			start = i
@@ -222,6 +225,25 @@ func priority(tags map[string]string, ids []int64, nodes map[int64]element, poin
 		return priorityPrimary
 	}
 	return priorityMinor
+}
+
+// signal reports whether working traffic lights stand near the end of a road.
+func signal(ids []int64, nodes map[int64]element, points map[int64]network.Point, direction string) bool {
+	end := points[ids[len(ids)-1]]
+	for _, id := range ids[1:] {
+		tags := nodes[id].Tags
+		distance := math.Hypot(points[id].X-end.X, points[id].Y-end.Y)
+		if tags["highway"] != "traffic_signals" || distance > signalRange {
+			continue
+		}
+		if kind := tags["traffic_signals"]; kind != "" && kind != "signal" {
+			continue
+		}
+		if d := tags["traffic_signals:direction"]; d == "" || d == "both" || d == direction {
+			return true
+		}
+	}
+	return false
 }
 
 func speedLimit(tags map[string]string) float64 {

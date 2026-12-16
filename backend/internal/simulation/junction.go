@@ -29,6 +29,8 @@ type turn struct {
 // permit allows a vehicle to cross an intersection until it has travelled far enough to clear it.
 type permit struct {
 	turn
+	// stop is the distance travelled at the stop line where the vehicle has to wait without it.
+	stop  float64
 	until float64
 }
 
@@ -49,10 +51,12 @@ func (s *Simulation) addJunctions() {
 	nodes := make(map[network.NodeID]int)
 	for i := range s.roads {
 		r := &s.roads[i]
-		if _, exists := nodes[r.To]; !exists {
-			nodes[r.To] = len(nodes)
+		for _, id := range []network.NodeID{r.From, r.To} {
+			if _, exists := nodes[id]; !exists {
+				nodes[id] = len(nodes)
+			}
 		}
-		r.endNode = nodes[r.To]
+		r.startNode, r.endNode = nodes[r.From], nodes[r.To]
 		r.stopLine = r.length - math.Min(stopDistance, r.length/2)
 		last := len(r.Points) - 1
 		r.startAngle = angle(r.Points[0], r.Points[1])
@@ -172,6 +176,7 @@ func (s *Simulation) grantPermits() {
 	}
 	for i := range s.vehicles {
 		v := &s.vehicles[i]
+		s.revokePermits(v)
 		active := v.permits[:0]
 		for _, p := range v.permits {
 			if v.travelled < p.until {
@@ -227,12 +232,14 @@ func (s *Simulation) addCrossing(v *vehicleState, p permit) {
 	})
 }
 
-// newRequest fails when another vehicle is first in line or there is no room behind the intersection.
+// newRequest fails when another vehicle is first in line, a light is not green
+// or there is no room behind the intersection.
 func (s *Simulation) newRequest(v *vehicleState) (request, bool) {
-	index, _, found := s.nextStop(v)
+	index, stopDistance, found := s.nextStop(v)
 	if !found {
 		return request{}, false
 	}
+	stop := v.travelled + stopDistance
 
 	road, distance := v.road, s.roads[v.road].length-v.Position
 	for _, next := range v.route[:index] {
@@ -247,7 +254,7 @@ func (s *Simulation) newRequest(v *vehicleState) (request, bool) {
 		}
 	}
 
-	r := request{vehicle: v, permits: []permit{s.newPermit(v, first, distance)}}
+	r := request{vehicle: v, permits: []permit{s.newPermit(v, first, stop, distance)}}
 	needed := s.neededRoom(v, first)
 	start := 0.0
 	for i := index; ; i++ {
@@ -260,31 +267,31 @@ func (s *Simulation) newRequest(v *vehicleState) (request, bool) {
 				continue
 			}
 			room := start + o.Position - o.Length + o.Speed*o.Speed/(2*brakeDeceleration)
-			return r, room >= needed
+			return r, room >= needed && s.allGreen(r.permits)
 		}
 		if i == len(v.route)-1 {
-			return r, true
+			return r, s.allGreen(r.permits)
 		}
 		distance += current.length
 		if current.junction {
 			if start+current.stopLine >= needed {
-				return r, true
+				return r, s.allGreen(r.permits)
 			}
 			t := turn{road, v.route[i+1]}
-			r.permits = append(r.permits, s.newPermit(v, t, distance))
+			r.permits = append(r.permits, s.newPermit(v, t, stop, distance))
 			needed = s.neededRoom(v, t)
 			start = 0
 			continue
 		}
 		start += current.length
 		if start >= needed {
-			return r, true
+			return r, s.allGreen(r.permits)
 		}
 	}
 }
 
-func (s *Simulation) newPermit(v *vehicleState, t turn, distance float64) permit {
-	return permit{turn: t, until: v.travelled + distance + v.Length + clearDistance}
+func (s *Simulation) newPermit(v *vehicleState, t turn, stop, distance float64) permit {
+	return permit{turn: t, stop: stop, until: v.travelled + distance + v.Length + clearDistance}
 }
 
 func (v *vehicleState) crosses(from int) bool {
@@ -380,6 +387,7 @@ func (s *Simulation) mayCross(index int, requests []request, byNode map[int][]in
 
 // goesFirst decides between two vehicles in conflict by long waiting, road priority,
 // shorter waiting, oncoming traffic and the priority to the right.
+// At traffic lights, oncoming traffic comes before road priority.
 func (s *Simulation) goesFirst(a *vehicleState, turnA turn, b *vehicleState, turnB turn) bool {
 	waitA, waitB := float64(a.waitingSteps)*TimeStep, float64(b.waitingSteps)*TimeStep
 	longest := math.Max(waitA, waitB)
@@ -387,23 +395,21 @@ func (s *Simulation) goesFirst(a *vehicleState, turnA turn, b *vehicleState, tur
 		return waitA > waitB
 	}
 	roadA, roadB := &s.roads[turnA.from], &s.roads[turnB.from]
-	if roadA.Priority != roadB.Priority {
+	const opposite = math.Pi / 6
+	side := between(roadA.endAngle, roadB.endAngle)
+	oncoming := math.Abs(side-math.Pi) <= opposite
+	if roadA.Priority != roadB.Priority && !(roadA.controlled && oncoming) {
 		return roadA.Priority > roadB.Priority
 	}
-	if longest >= equalPatience {
+	if longest >= equalPatience && !roadA.controlled {
 		if waitA != waitB {
 			return waitA > waitB
 		}
 		return a.ID < b.ID
 	}
 
-	const opposite = math.Pi / 6
-	side := between(roadA.endAngle, roadB.endAngle)
-	switch {
-	case side < math.Pi-opposite:
-		return false
-	case side > math.Pi+opposite:
-		return true
+	if !oncoming {
+		return side > math.Pi
 	}
 	leftA, leftB := s.turnAngle(turnA) > slightTurn, s.turnAngle(turnB) > slightTurn
 	if leftA != leftB {

@@ -41,7 +41,7 @@ export function SimulationCanvas({ network, timeline }: Props) {
         const vehicles = timeline.current
           ? interpolateVehicles(timeline.current, roads, performance.now())
           : [];
-        drawScene(context, camera, roads, vehicles);
+        drawScene(context, camera, roads, vehicles, timeline.current?.current.signals ?? []);
       }
       frame = requestAnimationFrame(render);
     }

@@ -21,6 +21,8 @@ type Road struct {
 	SpeedLimit float64
 	// Priority decides who goes first at intersections. Higher values win.
 	Priority int
+	// Signal is set when traffic lights control the next intersection for this road.
+	Signal bool
 }
 
 func (r Road) Length() float64 {

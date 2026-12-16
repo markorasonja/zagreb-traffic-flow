@@ -45,8 +45,10 @@ function directionKey(points: Point[]): string {
 
 // Returns the point where a vehicle is drawn at a distance along a road.
 // Distances before the start continue backwards, or around the loop.
-export function pointAt(road: RoadGeometry, distance: number): Point {
-  const { points, distances, length, loop, offset } = road;
+// The side distance moves the point further to the right.
+export function pointAt(road: RoadGeometry, distance: number, side = 0): Point {
+  const { points, distances, length, loop } = road;
+  const offset = road.offset + side;
   const target = loop ? ((distance % length) + length) % length : distance;
 
   let low = 0;
