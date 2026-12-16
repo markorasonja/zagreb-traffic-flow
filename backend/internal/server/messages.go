@@ -17,8 +17,29 @@ type snapshotMessage struct {
 	Running  bool         `json:"running"`
 	Waiting  int          `json:"waiting"`
 	Arrived  int          `json:"arrived"`
+	Metrics  metricsDTO   `json:"metrics"`
 	Signals  []signalDTO  `json:"signals"`
 	Vehicles []vehicleDTO `json:"vehicles"`
+
+	samples []simulation.Sample
+}
+
+type historyMessage struct {
+	Type    string      `json:"type"`
+	Samples []sampleDTO `json:"samples"`
+}
+
+type metricsDTO struct {
+	AverageSpeed float64 `json:"averageSpeed"`
+	Stopped      int     `json:"stopped"`
+	RecentTrips  int     `json:"recentTrips"`
+	AverageDelay float64 `json:"averageDelay"`
+}
+
+type sampleDTO struct {
+	Time         float64 `json:"time"`
+	AverageSpeed float64 `json:"averageSpeed"`
+	Vehicles     int     `json:"vehicles"`
 }
 
 type pointDTO struct {
@@ -58,6 +79,14 @@ func newNetworkMessage(sim *simulation.Simulation) networkMessage {
 	return message
 }
 
+func newHistoryMessage(samples []simulation.Sample) historyMessage {
+	message := historyMessage{Type: "history", Samples: make([]sampleDTO, 0, len(samples))}
+	for _, s := range samples {
+		message.Samples = append(message.Samples, sampleDTO(s))
+	}
+	return message
+}
+
 func newSnapshotMessage(sim *simulation.Simulation, running bool) snapshotMessage {
 	vehicles, signals := sim.Vehicles(), sim.Signals()
 	message := snapshotMessage{
@@ -66,6 +95,8 @@ func newSnapshotMessage(sim *simulation.Simulation, running bool) snapshotMessag
 		Running:  running,
 		Waiting:  sim.Waiting(),
 		Arrived:  sim.Arrived(),
+		Metrics:  metricsDTO(sim.Metrics()),
+		samples:  sim.Samples(),
 		Signals:  make([]signalDTO, 0, len(signals)),
 		Vehicles: make([]vehicleDTO, 0, len(vehicles)),
 	}

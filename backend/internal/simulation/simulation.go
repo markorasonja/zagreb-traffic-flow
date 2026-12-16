@@ -49,6 +49,9 @@ type vehicleState struct {
 	// Other vehicles take random turns.
 	trip bool
 	end  float64
+	// created is the time when the trip was due to start.
+	created  float64
+	freeTime float64
 }
 
 type roadState struct {
@@ -86,6 +89,9 @@ type Simulation struct {
 	generator *generator
 	waiting   []vehicleState
 	arrived   int
+
+	recentTrips []completedTrip
+	samples     []Sample
 }
 
 // New creates a simulation. The seed determines trips and random turns.
@@ -179,6 +185,8 @@ func (s *Simulation) Reset() {
 
 	s.waiting = nil
 	s.arrived = 0
+	s.recentTrips = nil
+	s.samples = nil
 	s.generator = nil
 	if s.demand.VehiclesPerHour > 0 {
 		s.generator = s.newGenerator()
@@ -200,6 +208,7 @@ func (s *Simulation) Step() {
 	s.removeArrived()
 	s.sortVehicles()
 	s.addTrips()
+	s.updateMetrics()
 }
 
 func (s *Simulation) acceleration(v *vehicleState) float64 {
@@ -294,11 +303,17 @@ func (v *vehicleState) hasArrived() bool {
 }
 
 func (s *Simulation) removeArrived() {
-	before := len(s.vehicles)
 	s.vehicles = slices.DeleteFunc(s.vehicles, func(v vehicleState) bool {
-		return v.hasArrived()
+		if !v.hasArrived() {
+			return false
+		}
+		s.arrived++
+		s.recentTrips = append(s.recentTrips, completedTrip{
+			time:  s.Time(),
+			delay: s.Time() - v.created - v.freeTime,
+		})
+		return true
 	})
-	s.arrived += before - len(s.vehicles)
 }
 
 // extendRoute adds random turns until the route covers the lookahead distance.

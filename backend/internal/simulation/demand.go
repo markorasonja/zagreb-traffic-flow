@@ -153,7 +153,10 @@ func (s *Simulation) addTrips() {
 		return
 	}
 	for s.generator.nextTime <= s.Time() {
+		created := s.generator.nextTime
 		v := s.generator.next()
+		v.created = created
+		v.freeTime = s.freeTime(&v)
 		v.RoadID = s.roads[v.road].ID
 		s.waiting = append(s.waiting, v)
 	}

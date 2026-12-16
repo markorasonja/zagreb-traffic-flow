@@ -97,3 +97,32 @@ func TestWebSocketSession(t *testing.T) {
 		t.Errorf("vehicle did not move: %+v", snapshot)
 	}
 }
+
+func TestHistoryIsSentToNewClients(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	sim := newTestSimulation(t)
+	for range 250 {
+		sim.Step()
+	}
+	server := httptest.NewServer(NewHandler(ctx, sim))
+	defer server.Close()
+
+	conn, _, err := websocket.Dial(ctx, server.URL+"/ws", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.CloseNow()
+
+	var network networkMessage
+	if err := wsjson.Read(ctx, conn, &network); err != nil {
+		t.Fatal(err)
+	}
+	var history historyMessage
+	if err := wsjson.Read(ctx, conn, &history); err != nil {
+		t.Fatal(err)
+	}
+	if history.Type != "history" || len(history.Samples) != 2 {
+		t.Errorf("unexpected history: %+v", history)
+	}
+}

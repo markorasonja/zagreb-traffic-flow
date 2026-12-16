@@ -80,9 +80,17 @@ func (h *handler) writeUpdates(ctx context.Context, conn *websocket.Conn) {
 		}
 	}()
 
+	var lastSample float64
 	for {
 		select {
 		case snapshot := <-snapshots:
+			// The history is sent only when it has changed.
+			if last := lastSampleTime(snapshot.samples); last != lastSample {
+				if err := write(ctx, conn, newHistoryMessage(snapshot.samples)); err != nil {
+					return
+				}
+				lastSample = last
+			}
 			if err := write(ctx, conn, snapshot); err != nil {
 				return
 			}
@@ -90,6 +98,13 @@ func (h *handler) writeUpdates(ctx context.Context, conn *websocket.Conn) {
 			return
 		}
 	}
+}
+
+func lastSampleTime(samples []simulation.Sample) float64 {
+	if len(samples) == 0 {
+		return 0
+	}
+	return samples[len(samples)-1].Time
 }
 
 func write(ctx context.Context, conn *websocket.Conn, message any) error {

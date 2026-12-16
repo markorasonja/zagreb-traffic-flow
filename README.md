@@ -6,6 +6,8 @@ Vehicles drive through the real road network of the city centre and follow each 
 
 Intersections with traffic lights in the map data use a fixed cycle: 30 s green, 3 s yellow and 2 s red for everyone, in two phases. These times are assumptions, not the real signal plans of Zagreb.
 
+The page shows the average speed, the number of vehicles and the average delay per trip compared to driving at the speed limit without stops.
+
 In the `ring` scenario, vehicles drive on a circular road. In dense traffic, one braking vehicle can cause a jam that travels backwards.
 
 ## Structure
