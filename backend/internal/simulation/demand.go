@@ -21,12 +21,19 @@ type Demand struct {
 	NewDriver       func(*rand.Rand) Driver
 }
 
+// place is the part of a road where trips can start and end.
+type place struct {
+	road  int
+	start float64
+	size  float64
+}
+
 // generator creates trips independently of the traffic on the roads.
 type generator struct {
 	Demand
 	router   *routing.Router
 	random   *rand.Rand
-	lengths  []float64
+	places   []place
 	ends     []float64
 	nextTime float64
 	nextID   int
@@ -43,8 +50,8 @@ func (s *Simulation) validateDemand() error {
 	if d.VehicleLength <= 0 || d.NewDriver == nil {
 		return errors.New("demand needs a vehicle length and drivers")
 	}
-	if len(s.roads) < 2 {
-		return errors.New("demand needs at least two roads")
+	if len(s.places()) < 2 {
+		return errors.New("demand needs at least two roads long enough for trips")
 	}
 	if len(s.initial) > 0 {
 		return errors.New("demand cannot be combined with initial vehicles")
@@ -84,8 +91,10 @@ func (s *Simulation) newGenerator() *generator {
 	for i, r := range s.roads {
 		next[i] = r.next
 		costs[i] = r.length / r.SpeedLimit
-		total += r.length
-		g.lengths = append(g.lengths, r.length)
+	}
+	g.places = s.places()
+	for _, p := range g.places {
+		total += p.size
 		g.ends = append(g.ends, total)
 	}
 	g.router = routing.New(next, costs)
@@ -99,8 +108,20 @@ func (g *generator) scheduleNext() {
 }
 
 func (g *generator) place() (road int, position float64) {
-	road = sort.SearchFloat64s(g.ends, g.random.Float64()*g.ends[len(g.ends)-1])
-	return road, g.random.Float64() * g.lengths[road]
+	p := g.places[sort.SearchFloat64s(g.ends, g.random.Float64()*g.ends[len(g.ends)-1])]
+	return p.road, p.start + g.random.Float64()*p.size
+}
+
+// places keeps trips away from intersections.
+func (s *Simulation) places() []place {
+	var places []place
+	for i, r := range s.roads {
+		start := s.demand.VehicleLength + clearDistance
+		if size := r.length - stopDistance - start; size > 0 {
+			places = append(places, place{road: i, start: start, size: size})
+		}
+	}
+	return places
 }
 
 func (g *generator) next() vehicleState {
@@ -145,6 +166,9 @@ func (s *Simulation) enter(v vehicleState) bool {
 		return s.vehicles[road.vehicles[i]].Position > v.Position
 	})
 	if _, gap, found := s.leader(&v, v.order); found && gap < v.Driver.MinGap {
+		return false
+	}
+	if s.blocksCrossing(&v) {
 		return false
 	}
 	if v.order > 0 {

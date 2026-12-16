@@ -19,6 +19,8 @@ const (
 	lookahead         = 200.0
 	brakeDeceleration = 3.0
 	brakeSteps        = 40
+	slowdownRange     = 80.0
+	slowdownRate      = 1.5
 )
 
 // Vehicle position is the distance of its front bumper from the start of its road.
@@ -39,6 +41,10 @@ type vehicleState struct {
 	random         *rand.Rand
 	brakeStepsLeft int
 
+	travelled    float64
+	permits      []permit
+	waitingSteps int
+
 	// Vehicles on a trip leave at the end position of their last road.
 	// Other vehicles take random turns.
 	trip bool
@@ -52,6 +58,13 @@ type roadState struct {
 	previous []int
 	// vehicles holds vehicle indexes sorted by position.
 	vehicles []int
+
+	startAngle float64
+	endAngle   float64
+	endNode    int
+	// junction is set when vehicles at the end of the road can be in conflict.
+	junction bool
+	stopLine float64
 }
 
 type Simulation struct {
@@ -62,6 +75,8 @@ type Simulation struct {
 	roadIndex     map[string]int
 	vehicles      []vehicleState
 	accelerations []float64
+	// crossing holds the permits in use at every node.
+	crossing [][]crossingVehicle
 
 	demand    Demand
 	generator *generator
@@ -117,6 +132,7 @@ func (s *Simulation) addRoads(roads []network.Road) error {
 			s.roads[next].previous = append(s.roads[next].previous, i)
 		}
 	}
+	s.addJunctions()
 	return nil
 }
 
@@ -168,6 +184,7 @@ func (s *Simulation) Reset() {
 // All accelerations are computed before any vehicle moves.
 func (s *Simulation) Step() {
 	s.tick++
+	s.grantPermits()
 	s.accelerations = s.accelerations[:0]
 	for i := range s.vehicles {
 		s.accelerations = append(s.accelerations, s.acceleration(&s.vehicles[i]))
@@ -181,15 +198,47 @@ func (s *Simulation) Step() {
 }
 
 func (s *Simulation) acceleration(v *vehicleState) float64 {
-	desiredSpeed := v.Driver.SpeedFactor * s.roads[v.road].SpeedLimit
-	acceleration := v.Driver.freeAcceleration(v.Speed, desiredSpeed)
+	interaction := 0.0
 	if leader, gap, found := s.leader(v, v.order+1); found {
-		acceleration -= v.Driver.interaction(v.Speed, gap, s.vehicles[leader].Speed)
+		interaction = v.Driver.interaction(v.Speed, gap, s.vehicles[leader].Speed)
+	}
+	if _, distance, found := s.nextStop(v); found {
+		interaction = math.Max(interaction, v.Driver.interaction(v.Speed, distance+v.Driver.MinGap, 0))
+	}
+	acceleration := v.Driver.freeAcceleration(v.Speed, s.desiredSpeed(v, v.road)) - interaction
+	if required := s.requiredBraking(v); required > slowdownRate {
+		acceleration = math.Min(acceleration, -required)
+	} else if required > slowdownRate/2 {
+		acceleration = math.Min(acceleration, 0)
 	}
 	if v.brakeStepsLeft > 0 {
 		acceleration = math.Min(acceleration, -brakeDeceleration)
 	}
 	return acceleration
+}
+
+// requiredBraking returns the deceleration needed to reach the next turns
+// and lower speed limits at a suitable speed.
+func (s *Simulation) requiredBraking(v *vehicleState) float64 {
+	required := 0.0
+	road, distance := v.road, s.roads[v.road].length-v.Position
+	for _, next := range v.route {
+		if distance > slowdownRange {
+			break
+		}
+		entry := math.Min(s.desiredSpeed(v, next), turnSpeed(s.turnAngle(turn{road, next})))
+		if v.Speed > entry {
+			braking := (v.Speed*v.Speed - entry*entry) / (2 * math.Max(distance, minEffectiveGap))
+			required = math.Max(required, math.Min(braking, brakeDeceleration))
+		}
+		distance += s.roads[next].length
+		road = next
+	}
+	return required
+}
+
+func (s *Simulation) desiredSpeed(v *vehicleState, road int) float64 {
+	return v.Driver.SpeedFactor * s.roads[road].SpeedLimit
 }
 
 // leader finds the next vehicle along the route and the distance to its rear bumper.
@@ -221,6 +270,7 @@ func (s *Simulation) leader(v *vehicleState, order int) (leader int, gap float64
 func (s *Simulation) move(v *vehicleState, acceleration float64) {
 	v.Speed = math.Max(0, v.Speed+acceleration*TimeStep)
 	v.Position += v.Speed * TimeStep
+	v.travelled += v.Speed * TimeStep
 	v.brakeStepsLeft = max(0, v.brakeStepsLeft-1)
 
 	for !v.hasArrived() && v.Position >= s.roads[v.road].length {
