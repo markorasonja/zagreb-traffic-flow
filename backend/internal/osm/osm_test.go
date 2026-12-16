@@ -125,3 +125,28 @@ func TestPriority(t *testing.T) {
 		})
 	}
 }
+
+func TestSignal(t *testing.T) {
+	points := map[int64]network.Point{1: {X: 0}, 2: {X: 50}, 3: {X: 80}, 4: {X: 100}}
+	tests := map[string]struct {
+		node int64
+		tags map[string]string
+		want bool
+	}{
+		"matching direction": {3, map[string]string{"highway": "traffic_signals", "traffic_signals:direction": "forward"}, true},
+		"opposite direction": {3, map[string]string{"highway": "traffic_signals", "traffic_signals:direction": "backward"}, false},
+		"at the end":         {4, map[string]string{"highway": "traffic_signals"}, true},
+		"far from the end":   {2, map[string]string{"highway": "traffic_signals"}, false},
+		"at the start":       {1, map[string]string{"highway": "traffic_signals"}, false},
+		"flashing":           {3, map[string]string{"highway": "traffic_signals", "traffic_signals": "blink_mode"}, false},
+		"no signal":          {3, map[string]string{"highway": "crossing"}, false},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			nodes := map[int64]element{tt.node: {Tags: tt.tags}}
+			if got := signal([]int64{1, 2, 3, 4}, nodes, points, "forward"); got != tt.want {
+				t.Errorf("signal = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
