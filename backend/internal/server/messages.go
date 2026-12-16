@@ -17,6 +17,7 @@ type snapshotMessage struct {
 	Running  bool         `json:"running"`
 	Waiting  int          `json:"waiting"`
 	Arrived  int          `json:"arrived"`
+	Signals  []signalDTO  `json:"signals"`
 	Vehicles []vehicleDTO `json:"vehicles"`
 }
 
@@ -38,6 +39,12 @@ type vehicleDTO struct {
 	Length   float64 `json:"length"`
 }
 
+type signalDTO struct {
+	RoadID   string           `json:"roadId"`
+	Position float64          `json:"position"`
+	Light    simulation.Light `json:"light"`
+}
+
 func newNetworkMessage(sim *simulation.Simulation) networkMessage {
 	roads := sim.Roads()
 	message := networkMessage{Type: "network", Roads: make([]roadDTO, 0, len(roads))}
@@ -52,13 +59,14 @@ func newNetworkMessage(sim *simulation.Simulation) networkMessage {
 }
 
 func newSnapshotMessage(sim *simulation.Simulation, running bool) snapshotMessage {
-	vehicles := sim.Vehicles()
+	vehicles, signals := sim.Vehicles(), sim.Signals()
 	message := snapshotMessage{
 		Type:     "snapshot",
 		Time:     sim.Time(),
 		Running:  running,
 		Waiting:  sim.Waiting(),
 		Arrived:  sim.Arrived(),
+		Signals:  make([]signalDTO, 0, len(signals)),
 		Vehicles: make([]vehicleDTO, 0, len(vehicles)),
 	}
 	for _, v := range vehicles {
@@ -69,6 +77,9 @@ func newSnapshotMessage(sim *simulation.Simulation, running bool) snapshotMessag
 			Speed:    v.Speed,
 			Length:   v.Length,
 		})
+	}
+	for _, signal := range signals {
+		message.Signals = append(message.Signals, signalDTO(signal))
 	}
 	return message
 }

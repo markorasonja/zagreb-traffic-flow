@@ -20,7 +20,7 @@ import (
 func main() {
 	addr := flag.String("addr", "localhost:8080", "HTTP listen address")
 	name := flag.String("scenario", "zagreb", "scenario to run: zagreb or ring")
-	rate := flag.Float64("rate", 2000, "trips per hour in the zagreb scenario")
+	rate := flag.Float64("rate", 1500, "trips per hour in the zagreb scenario")
 	vehicles := flag.Int("vehicles", 24, "number of vehicles in the ring scenario")
 	seed := flag.Uint64("seed", 1, "random seed")
 	flag.Parse()
