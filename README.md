@@ -2,7 +2,9 @@
 
 A small traffic simulator for the streets of Zagreb.
 
-The `zagreb` scenario shows the roads of the city centre. In the `ring` scenario, vehicles follow each other on a circular road using the Intelligent Driver Model. In dense traffic, one braking vehicle can cause a jam that travels backwards.
+Vehicles drive through the real road network of the city centre and follow each other using the Intelligent Driver Model. They take random turns and do not yet give way at intersections.
+
+In the `ring` scenario, vehicles drive on a circular road. In dense traffic, one braking vehicle can cause a jam that travels backwards.
 
 ## Structure
 
@@ -20,7 +22,7 @@ cd backend
 go run .
 ```
 
-Options: `-scenario` (`ring` or `zagreb`, default `ring`), `-vehicles` (default 24), `-seed` (default 1), `-addr` (default `localhost:8080`).
+Options: `-scenario` (`zagreb` or `ring`, default `zagreb`), `-vehicles` (default 200 in `zagreb`, 24 in `ring`), `-seed` (default 1), `-addr` (default `localhost:8080`).
 
 Frontend:
 

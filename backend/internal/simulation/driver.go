@@ -9,7 +9,8 @@ const (
 
 // Driver holds the parameters of the Intelligent Driver Model.
 type Driver struct {
-	DesiredSpeed        float64
+	// SpeedFactor is the desired speed relative to the speed limit.
+	SpeedFactor         float64
 	TimeGap             float64
 	MinGap              float64
 	MaxAcceleration     float64
@@ -17,20 +18,22 @@ type Driver struct {
 }
 
 func (d Driver) valid() bool {
-	return d.DesiredSpeed > 0 && d.TimeGap > 0 && d.MinGap > 0 &&
+	return d.SpeedFactor > 0 && d.TimeGap > 0 && d.MinGap > 0 &&
 		d.MaxAcceleration > 0 && d.ComfortDeceleration > 0
 }
 
 // freeAcceleration applies when there is no vehicle ahead.
-func (d Driver) freeAcceleration(speed float64) float64 {
-	return d.MaxAcceleration * (1 - math.Pow(speed/d.DesiredSpeed, accelerationExponent))
+// Vehicles above the desired speed slow down comfortably.
+func (d Driver) freeAcceleration(speed, desiredSpeed float64) float64 {
+	acceleration := d.MaxAcceleration * (1 - math.Pow(speed/desiredSpeed, accelerationExponent))
+	return math.Max(acceleration, -d.ComfortDeceleration)
 }
 
-// followingAcceleration applies behind another vehicle at the given bumper-to-bumper gap.
-func (d Driver) followingAcceleration(speed, gap, leaderSpeed float64) float64 {
+// interaction is the deceleration caused by a vehicle ahead at the given bumper-to-bumper gap.
+func (d Driver) interaction(speed, gap, leaderSpeed float64) float64 {
 	closing := speed * (speed - leaderSpeed) /
 		(2 * math.Sqrt(d.MaxAcceleration*d.ComfortDeceleration))
 	desiredGap := d.MinGap + math.Max(0, speed*d.TimeGap+closing)
 	ratio := desiredGap / math.Max(gap, minEffectiveGap)
-	return d.freeAcceleration(speed) - d.MaxAcceleration*ratio*ratio
+	return d.MaxAcceleration * ratio * ratio
 }

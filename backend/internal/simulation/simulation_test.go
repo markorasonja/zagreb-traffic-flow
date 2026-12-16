@@ -8,10 +8,13 @@ import (
 	"github.com/markorasonja/zagreb-traffic-flow/backend/internal/network"
 )
 
-const testRoadLength = 1000
+const (
+	testRoadLength = 1000
+	testSpeedLimit = 14
+)
 
 var testDriver = Driver{
-	DesiredSpeed:        14,
+	SpeedFactor:         1,
 	TimeGap:             1,
 	MinGap:              2,
 	MaxAcceleration:     1,
@@ -19,7 +22,7 @@ var testDriver = Driver{
 }
 
 func testRoad() network.Road {
-	return network.Road{ID: "r1", Points: []network.Point{{}, {X: testRoadLength / 2}, {}}}
+	return network.Road{ID: "r1", Points: []network.Point{{}, {X: testRoadLength / 2}, {}}, SpeedLimit: testSpeedLimit}
 }
 
 func testVehicle(id int, position, speed float64) Vehicle {
@@ -28,7 +31,7 @@ func testVehicle(id int, position, speed float64) Vehicle {
 
 func newTestSimulation(t *testing.T, vehicles ...Vehicle) *Simulation {
 	t.Helper()
-	s, err := New([]network.Road{testRoad()}, vehicles)
+	s, err := New([]network.Road{testRoad()}, vehicles, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,12 +42,12 @@ func TestFreeVehicleReachesDesiredSpeed(t *testing.T) {
 	s := newTestSimulation(t, testVehicle(1, 0, 0))
 	for range 1000 {
 		s.Step()
-		if speed := s.Vehicles()[0].Speed; speed > testDriver.DesiredSpeed {
+		if speed := s.Vehicles()[0].Speed; speed > testSpeedLimit {
 			t.Fatalf("speed %v exceeds desired speed", speed)
 		}
 	}
-	if speed := s.Vehicles()[0].Speed; speed < 0.99*testDriver.DesiredSpeed {
-		t.Errorf("speed = %v, want about %v", speed, testDriver.DesiredSpeed)
+	if speed := s.Vehicles()[0].Speed; speed < 0.99*testSpeedLimit {
+		t.Errorf("speed = %v, want about %v", speed, testSpeedLimit)
 	}
 	if math.Abs(s.Time()-100) > 1e-9 {
 		t.Errorf("time = %v, want 100", s.Time())
@@ -104,6 +107,8 @@ func TestNewRejectsInvalidInput(t *testing.T) {
 	road, vehicle := testRoad(), testVehicle(1, 0, 0)
 	openRoad := testRoad()
 	openRoad.To = 1
+	noLimit := testRoad()
+	noLimit.SpeedLimit = 0
 	unknownRoad, noDriver := vehicle, vehicle
 	unknownRoad.RoadID = "r2"
 	noDriver.Driver = Driver{}
@@ -114,7 +119,8 @@ func TestNewRejectsInvalidInput(t *testing.T) {
 	}{
 		"duplicate road":       {roads: []network.Road{road, road}},
 		"road without length":  {roads: []network.Road{{ID: "r1"}}},
-		"vehicle on open road": {roads: []network.Road{openRoad}, vehicles: []Vehicle{vehicle}},
+		"dead end":             {roads: []network.Road{openRoad}},
+		"no speed limit":       {roads: []network.Road{noLimit}},
 		"unknown road":         {roads: []network.Road{road}, vehicles: []Vehicle{unknownRoad}},
 		"missing driver":       {roads: []network.Road{road}, vehicles: []Vehicle{noDriver}},
 		"position off road":    {roads: []network.Road{road}, vehicles: []Vehicle{testVehicle(1, testRoadLength, 0)}},
@@ -123,7 +129,7 @@ func TestNewRejectsInvalidInput(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			if _, err := New(tt.roads, tt.vehicles); err == nil {
+			if _, err := New(tt.roads, tt.vehicles, 1); err == nil {
 				t.Error("expected an error")
 			}
 		})

@@ -24,7 +24,7 @@ export function addSnapshot(
 }
 
 // Returns vehicles between the last two snapshots.
-// A lower position than before means the vehicle passed the start of its loop.
+// A vehicle on another road, or behind its last position on a loop, has passed a road end.
 export function interpolateVehicles(
   timeline: Timeline,
   roads: Map<string, RoadGeometry>,
@@ -35,11 +35,18 @@ export function interpolateVehicles(
 
   return timeline.current.vehicles.map((vehicle) => {
     const from = previous.get(vehicle.id);
-    const road = roads.get(vehicle.roadId);
-    if (!from || !road || from.roadId !== vehicle.roadId) return vehicle;
+    const road = from && roads.get(from.roadId);
+    if (!from || !road) return vehicle;
 
-    let distance = vehicle.position - from.position;
-    if (distance < 0) distance += road.length;
-    return { ...vehicle, position: (from.position + distance * progress) % road.length };
+    if (from.roadId === vehicle.roadId && from.position <= vehicle.position) {
+      const distance = vehicle.position - from.position;
+      return { ...vehicle, position: from.position + distance * progress };
+    }
+
+    const remaining = road.length - from.position;
+    const travelled = (remaining + vehicle.position) * progress;
+    return travelled < remaining
+      ? { ...vehicle, roadId: from.roadId, position: from.position + travelled }
+      : { ...vehicle, position: travelled - remaining };
   });
 }

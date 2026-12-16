@@ -2,9 +2,10 @@ import type { Camera } from "./camera";
 import { pointAt, type RoadGeometry } from "./geometry";
 import type { Vehicle } from "./messages";
 
-const ROAD_WIDTH = 5;
+const ROAD_WIDTH = 7;
 const VEHICLE_WIDTH = 2;
 const MIN_ROAD_PIXELS = 1.5;
+const MIN_VEHICLE_PIXELS = { length: 7, width: 3.5 };
 const FULL_SPEED = 50 / 3.6;
 
 // Draws the world in metres with the y axis pointing up.
@@ -33,13 +34,14 @@ export function drawScene(
     context.stroke();
   }
 
-  context.lineWidth = VEHICLE_WIDTH;
+  context.lineWidth = Math.max(VEHICLE_WIDTH, MIN_VEHICLE_PIXELS.width / camera.scale);
   context.lineCap = "butt";
   for (const vehicle of vehicles) {
     const road = roads.get(vehicle.roadId);
     if (!road) continue;
+    const length = Math.max(vehicle.length, MIN_VEHICLE_PIXELS.length / camera.scale);
     const front = pointAt(road, vehicle.position);
-    const rear = pointAt(road, vehicle.position - vehicle.length);
+    const rear = pointAt(road, vehicle.position - length);
     context.strokeStyle = speedColor(vehicle.speed);
     context.beginPath();
     context.moveTo(rear.x, rear.y);
