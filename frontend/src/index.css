@@ -35,6 +35,11 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
+.counts {
+  margin: 0 0 12px;
+  font-variant-numeric: tabular-nums;
+}
+
 .legend {
   display: flex;
   align-items: center;

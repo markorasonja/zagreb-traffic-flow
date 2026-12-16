@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { addSnapshot, type Timeline } from "./interpolation";
-import type { Command, Network, ServerMessage } from "./messages";
+import type { Command, Network, ServerMessage, Snapshot } from "./messages";
 
 const RECONNECT_DELAY_MS = 1000;
 
 export function useSimulation() {
   const [connected, setConnected] = useState(false);
   const [network, setNetwork] = useState<Network | null>(null);
-  const [time, setTime] = useState(0);
-  const [running, setRunning] = useState(false);
+  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const timeline = useRef<Timeline | null>(null);
   const socket = useRef<WebSocket | null>(null);
 
@@ -29,8 +28,7 @@ export function useSimulation() {
           return;
         }
         timeline.current = addSnapshot(timeline.current, message, performance.now());
-        setTime(message.time);
-        setRunning(message.running);
+        setSnapshot(message);
       };
       ws.onclose = () => {
         if (closed) return;
@@ -57,5 +55,5 @@ export function useSimulation() {
     }
   }, []);
 
-  return { connected, network, time, running, timeline, send };
+  return { connected, network, snapshot, timeline, send };
 }

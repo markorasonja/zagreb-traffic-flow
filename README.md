@@ -2,7 +2,7 @@
 
 A small traffic simulator for the streets of Zagreb.
 
-Vehicles drive through the real road network of the city centre and follow each other using the Intelligent Driver Model. They take random turns and do not yet give way at intersections.
+Vehicles drive through the real road network of the city centre and follow each other using the Intelligent Driver Model. Trips start and end on random roads and take the route with the shortest driving time without traffic. Vehicles do not yet give way at intersections.
 
 In the `ring` scenario, vehicles drive on a circular road. In dense traffic, one braking vehicle can cause a jam that travels backwards.
 
@@ -22,7 +22,7 @@ cd backend
 go run .
 ```
 
-Options: `-scenario` (`zagreb` or `ring`, default `zagreb`), `-vehicles` (default 200 in `zagreb`, 24 in `ring`), `-seed` (default 1), `-addr` (default `localhost:8080`).
+Options: `-scenario` (`zagreb` or `ring`, default `zagreb`), `-rate` (trips per hour in `zagreb`, default 3000), `-vehicles` (in `ring`, default 24), `-seed` (default 1), `-addr` (default `localhost:8080`).
 
 Frontend:
 
