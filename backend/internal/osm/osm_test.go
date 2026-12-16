@@ -96,3 +96,32 @@ func TestDirections(t *testing.T) {
 		}
 	}
 }
+
+func TestPriority(t *testing.T) {
+	nodes := map[int64]element{
+		2: {Tags: map[string]string{"highway": "give_way", "direction": "forward"}},
+		4: {Tags: map[string]string{"highway": "stop"}},
+	}
+	points := map[int64]network.Point{1: {X: 0}, 2: {X: 10}, 3: {X: 20}, 4: {X: 100}, 5: {X: 200}}
+	tertiary := map[string]string{"highway": "tertiary"}
+
+	tests := map[string]struct {
+		tags      map[string]string
+		ids       []int64
+		direction string
+		want      int
+	}{
+		"sign near end":      {tertiary, []int64{1, 2, 3}, "forward", priorityYield},
+		"opposite direction": {tertiary, []int64{3, 2, 1}, "backward", priorityTertiary},
+		"sign far from end":  {tertiary, []int64{3, 4, 5}, "forward", priorityTertiary},
+		"roundabout":         {map[string]string{"highway": "tertiary", "junction": "roundabout"}, []int64{1, 3}, "forward", priorityRoundabout},
+		"residential":        {map[string]string{"highway": "residential"}, []int64{1, 3}, "forward", priorityMinor},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			if got := priority(tt.tags, tt.ids, nodes, points, tt.direction); got != tt.want {
+				t.Errorf("priority = %d, want %d", got, tt.want)
+			}
+		})
+	}
+}
