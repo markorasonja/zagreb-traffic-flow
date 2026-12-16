@@ -19,6 +19,8 @@ type Road struct {
 	From, To   NodeID
 	Points     []Point
 	SpeedLimit float64
+	// Priority decides who goes first at intersections. Higher values win.
+	Priority int
 }
 
 func (r Road) Length() float64 {

@@ -16,6 +16,17 @@ const (
 	earthRadius       = 6371000.0
 	defaultSpeed      = 50
 	livingStreetSpeed = 10
+	signRange         = 30.0
+)
+
+const (
+	priorityYield = iota
+	priorityLivingStreet
+	priorityMinor
+	priorityTertiary
+	prioritySecondary
+	priorityPrimary
+	priorityRoundabout
 )
 
 type element struct {
@@ -52,7 +63,7 @@ func Read(r io.Reader) ([]network.Road, error) {
 	if err != nil {
 		return nil, err
 	}
-	roads := network.LargestConnected(split(ways, points))
+	roads := network.LargestConnected(split(ways, nodes, points))
 	if len(roads) == 0 {
 		return nil, fmt.Errorf("OSM data has no connected roads")
 	}
@@ -108,7 +119,7 @@ func project(ways []element, nodes map[int64]element) (map[int64]network.Point, 
 }
 
 // split cuts ways at shared nodes and creates one road per driving direction.
-func split(ways []element, points map[int64]network.Point) []network.Road {
+func split(ways []element, nodes map[int64]element, points map[int64]network.Point) []network.Road {
 	uses := make(map[int64]int)
 	for _, way := range ways {
 		for _, id := range way.Nodes {
@@ -133,18 +144,25 @@ func split(ways []element, points map[int64]network.Point) []network.Road {
 			for _, id := range way.Nodes[start : i+1] {
 				road.Points = append(road.Points, points[id])
 			}
-			start = i
 			segment++
 
 			if road.Length() == 0 {
+				start = i
 				continue
 			}
+			segmentNodes := way.Nodes[start : i+1]
 			if forward {
+				road.Priority = priority(way.Tags, segmentNodes, nodes, points, "forward")
 				roads = append(roads, road)
 			}
 			if backward {
-				roads = append(roads, reverse(road))
+				road = reverse(road)
+				segmentNodes = slices.Clone(segmentNodes)
+				slices.Reverse(segmentNodes)
+				road.Priority = priority(way.Tags, segmentNodes, nodes, points, "backward")
+				roads = append(roads, road)
 			}
+			start = i
 		}
 	}
 	return roads
@@ -170,6 +188,40 @@ func reverse(r network.Road) network.Road {
 	r.Points = slices.Clone(r.Points)
 	slices.Reverse(r.Points)
 	return r
+}
+
+// priority ranks a road by its type, or lowest when a stop or give way sign
+// stands near its end. The nodes are given in driving direction.
+func priority(tags map[string]string, ids []int64, nodes map[int64]element, points map[int64]network.Point, direction string) int {
+	end := points[ids[len(ids)-1]]
+	for i := len(ids) - 1; i > 0; i-- {
+		point := points[ids[i]]
+		if math.Hypot(point.X-end.X, point.Y-end.Y) > signRange {
+			break
+		}
+		sign := nodes[ids[i]].Tags
+		if sign["highway"] != "stop" && sign["highway"] != "give_way" {
+			continue
+		}
+		if d := sign["direction"]; d == "" || d == "both" || d == direction {
+			return priorityYield
+		}
+	}
+
+	if tags["junction"] == "roundabout" || tags["junction"] == "circular" {
+		return priorityRoundabout
+	}
+	switch tags["highway"] {
+	case "living_street":
+		return priorityLivingStreet
+	case "tertiary", "tertiary_link":
+		return priorityTertiary
+	case "secondary", "secondary_link":
+		return prioritySecondary
+	case "motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link":
+		return priorityPrimary
+	}
+	return priorityMinor
 }
 
 func speedLimit(tags map[string]string) float64 {
