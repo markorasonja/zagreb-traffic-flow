@@ -14,14 +14,17 @@ type Props = {
 
 export function SimulationCanvas({ network, timeline }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const camera = useRef<Camera | null>(null);
+  // The whole network is shown until the user moves the map.
+  const fitted = useRef<Camera | null>(null);
+  const moved = useRef<Camera | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current!;
     const context = canvas.getContext("2d")!;
     const roads = buildGeometry(network?.roads ?? []);
     let frame = 0;
-    camera.current = null;
+    fitted.current = null;
+    moved.current = null;
 
     function render() {
       const size = { width: canvas.clientWidth, height: canvas.clientHeight };
@@ -30,24 +33,27 @@ export function SimulationCanvas({ network, timeline }: Props) {
       if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width;
         canvas.height = height;
+        fitted.current = null;
       }
-      camera.current ??= fitCamera(roads.values(), size);
-      if (camera.current) {
+      fitted.current ??= fitCamera(roads.values(), size);
+      const camera = moved.current ?? fitted.current;
+      if (camera) {
         const vehicles = timeline.current
           ? interpolateVehicles(timeline.current, roads, performance.now())
           : [];
-        drawScene(context, camera.current, roads, vehicles);
+        drawScene(context, camera, roads, vehicles);
       }
       frame = requestAnimationFrame(render);
     }
 
     function zoom(event: WheelEvent) {
       event.preventDefault();
-      if (!camera.current) return;
+      const camera = moved.current ?? fitted.current;
+      if (!camera) return;
       const bounds = canvas.getBoundingClientRect();
       const point = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
       const factor = Math.exp(-event.deltaY * ZOOM_SPEED);
-      camera.current = zoomAt(camera.current, point, bounds, factor);
+      moved.current = zoomAt(camera, point, bounds, factor);
     }
 
     frame = requestAnimationFrame(render);
@@ -59,8 +65,9 @@ export function SimulationCanvas({ network, timeline }: Props) {
   }, [network, timeline]);
 
   function drag(event: PointerEvent<HTMLCanvasElement>) {
-    if (event.buttons !== 1 || !camera.current) return;
-    camera.current = pan(camera.current, event.movementX, event.movementY);
+    const camera = moved.current ?? fitted.current;
+    if (event.buttons !== 1 || !camera) return;
+    moved.current = pan(camera, event.movementX, event.movementY);
   }
 
   return (
@@ -70,7 +77,7 @@ export function SimulationCanvas({ network, timeline }: Props) {
         onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
         onPointerMove={drag}
       />
-      <button onClick={() => (camera.current = null)}>Reset view</button>
+      <button onClick={() => (moved.current = null)}>Reset view</button>
     </div>
   );
 }
