@@ -1,11 +1,14 @@
 import type { Camera } from "./camera";
 import { pointAt, type RoadGeometry } from "./geometry";
-import type { Vehicle } from "./messages";
+import type { Signal, Vehicle } from "./messages";
 
 const ROAD_WIDTH = 7;
 const VEHICLE_WIDTH = 2;
 const MIN_ROAD_PIXELS = 1.5;
 const MIN_VEHICLE_PIXELS = { length: 7, width: 3.5 };
+const SIGNAL_RADIUS = 1.5;
+const MIN_SIGNAL_PIXELS = 2.5;
+const SIGNAL_COLORS = { green: "#16a34a", yellow: "#f59e0b", red: "#dc2626" };
 const FULL_SPEED = 50 / 3.6;
 
 // Draws the world in metres with the y axis pointing up.
@@ -14,6 +17,7 @@ export function drawScene(
   camera: Camera,
   roads: Map<string, RoadGeometry>,
   vehicles: Vehicle[],
+  signals: Signal[],
 ) {
   const { width, height } = context.canvas;
   context.resetTransform();
@@ -47,6 +51,17 @@ export function drawScene(
     context.moveTo(rear.x, rear.y);
     context.lineTo(front.x, front.y);
     context.stroke();
+  }
+
+  const radius = Math.max(SIGNAL_RADIUS, MIN_SIGNAL_PIXELS / camera.scale);
+  for (const signal of signals) {
+    const road = roads.get(signal.roadId);
+    if (!road) continue;
+    const { x, y } = pointAt(road, signal.position, ROAD_WIDTH / 2 + radius);
+    context.fillStyle = SIGNAL_COLORS[signal.light];
+    context.beginPath();
+    context.arc(x, y, radius, 0, 2 * Math.PI);
+    context.fill();
   }
 }
 
