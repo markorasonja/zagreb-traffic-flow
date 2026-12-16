@@ -37,7 +37,7 @@ func TestVehicleOnlyTakesConnectedRoads(t *testing.T) {
 	for _, r := range testNetwork() {
 		roads[r.ID] = r
 	}
-	s, err := New(testNetwork(), []Vehicle{vehicleOn("12", 1, 0, 0)}, 1)
+	s, err := New(testNetwork(), []Vehicle{vehicleOn("12", 1, 0, 0)}, Demand{}, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,11 +68,11 @@ func TestVehicleBrakesForVehicleOnNextRoad(t *testing.T) {
 	s, err := New(testNetwork(), []Vehicle{
 		vehicleOn("12", 1, 45, 10),
 		vehicleOn("23", 2, 10, 0),
-	}, 1)
+	}, Demand{}, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
-	leader, gap, found := s.leader(0)
+	leader, gap, found := s.leader(&s.vehicles[0], 1)
 	if !found || leader != 1 || math.Abs(gap-10.5) > 1e-9 {
 		t.Fatalf("leader = %d, gap = %v, found = %v, want vehicle 2 at 10.5 m", leader, gap, found)
 	}
@@ -85,7 +85,7 @@ func TestVehicleBrakesForVehicleOnNextRoad(t *testing.T) {
 func TestVehicleAdaptsToSpeedLimit(t *testing.T) {
 	road := testRoad()
 	road.SpeedLimit = 5
-	s, err := New([]network.Road{road}, []Vehicle{testVehicle(1, 0, 14)}, 1)
+	s, err := New([]network.Road{road}, []Vehicle{testVehicle(1, 0, 14)}, Demand{}, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,7 +102,7 @@ func TestVehicleAdaptsToSpeedLimit(t *testing.T) {
 }
 
 func TestResetRepeatsTurns(t *testing.T) {
-	s, err := New(testNetwork(), []Vehicle{vehicleOn("12", 1, 0, 0), vehicleOn("34", 2, 0, 0)}, 1)
+	s, err := New(testNetwork(), []Vehicle{vehicleOn("12", 1, 0, 0), vehicleOn("34", 2, 0, 0)}, Demand{}, 1)
 	if err != nil {
 		t.Fatal(err)
 	}

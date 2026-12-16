@@ -37,7 +37,7 @@ func Ring(vehicleCount int, seed uint64) (*simulation.Simulation, error) {
 			Driver:   randomDriver(random),
 		}
 	}
-	return simulation.New([]network.Road{road}, vehicles, seed)
+	return simulation.New([]network.Road{road}, vehicles, simulation.Demand{}, seed)
 }
 
 func circle() []network.Point {

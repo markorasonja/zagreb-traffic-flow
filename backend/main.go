@@ -1,7 +1,6 @@
 package main
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"flag"
@@ -21,11 +20,12 @@ import (
 func main() {
 	addr := flag.String("addr", "localhost:8080", "HTTP listen address")
 	name := flag.String("scenario", "zagreb", "scenario to run: zagreb or ring")
-	vehicles := flag.Int("vehicles", 0, "number of vehicles (default 200 in zagreb, 24 in ring)")
+	rate := flag.Float64("rate", 3000, "trips per hour in the zagreb scenario")
+	vehicles := flag.Int("vehicles", 24, "number of vehicles in the ring scenario")
 	seed := flag.Uint64("seed", 1, "random seed")
 	flag.Parse()
 
-	sim, err := load(*name, *vehicles, *seed)
+	sim, err := load(*name, *rate, *vehicles, *seed)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -34,12 +34,12 @@ func main() {
 	}
 }
 
-func load(name string, vehicles int, seed uint64) (*simulation.Simulation, error) {
+func load(name string, rate float64, vehicles int, seed uint64) (*simulation.Simulation, error) {
 	switch name {
 	case "ring":
-		return scenario.Ring(cmp.Or(vehicles, 24), seed)
+		return scenario.Ring(vehicles, seed)
 	case "zagreb":
-		return scenario.Zagreb(cmp.Or(vehicles, 200), seed)
+		return scenario.Zagreb(rate, seed)
 	default:
 		return nil, fmt.Errorf("unknown scenario %q", name)
 	}

@@ -2,7 +2,10 @@
 // Coordinates and lengths are in metres, speeds in metres per second.
 package network
 
-import "math"
+import (
+	"math"
+	"slices"
+)
 
 type NodeID int64
 
@@ -27,54 +30,65 @@ func (r Road) Length() float64 {
 	return length
 }
 
-// LargestConnected returns the roads of the largest part of the network
-// in which every node can be reached from every other node.
-func LargestConnected(roads []Road) []Road {
-	component := components(roads)
-	sizes := make(map[int]int)
-	for _, c := range component {
-		sizes[c]++
-	}
-	largest := 0
-	for c := range len(sizes) {
-		if sizes[c] > sizes[largest] {
-			largest = c
-		}
+// Turns lists the roads a vehicle can continue to from each road.
+// Vehicles turn back only when there is no other way.
+func Turns(roads []Road) [][]int {
+	outgoing := make(map[NodeID][]int)
+	for i, r := range roads {
+		outgoing[r.From] = append(outgoing[r.From], i)
 	}
 
-	var result []Road
-	for _, r := range roads {
-		if component[r.From] == largest && component[r.To] == largest {
-			result = append(result, r)
+	turns := make([][]int, len(roads))
+	for i, r := range roads {
+		for _, next := range outgoing[r.To] {
+			if roads[next].To != r.From {
+				turns[i] = append(turns[i], next)
+			}
+		}
+		if len(turns[i]) == 0 {
+			turns[i] = outgoing[r.To]
 		}
 	}
-	return result
+	return turns
 }
 
-// components assigns each node to a strongly connected component using Tarjan's algorithm.
-func components(roads []Road) map[NodeID]int {
-	next := make(map[NodeID][]NodeID)
-	for _, r := range roads {
-		next[r.From] = append(next[r.From], r.To)
+// LargestConnected returns the largest group of roads
+// in which every road can be reached from every other road.
+func LargestConnected(roads []Road) []Road {
+	for {
+		largest := largestComponent(Turns(roads))
+		if len(largest) == len(roads) {
+			return roads
+		}
+		// Removing roads can change the allowed turns, so the result is checked again.
+		connected := make([]Road, 0, len(largest))
+		for _, i := range largest {
+			connected = append(connected, roads[i])
+		}
+		roads = connected
 	}
+}
 
-	component := make(map[NodeID]int)
-	index := make(map[NodeID]int)
-	low := make(map[NodeID]int)
-	var stack []NodeID
+// largestComponent finds the largest strongly connected component using Tarjan's algorithm.
+func largestComponent(next [][]int) []int {
+	index := make([]int, len(next))
+	low := make([]int, len(next))
+	done := make([]bool, len(next))
+	var stack, largest []int
 	count := 0
 
-	var visit func(NodeID)
-	visit = func(node NodeID) {
-		index[node] = len(index)
-		low[node] = index[node]
+	var visit func(int)
+	visit = func(node int) {
+		count++
+		index[node], low[node] = count, count
+		start := len(stack)
 		stack = append(stack, node)
 
 		for _, neighbour := range next[node] {
-			if _, visited := index[neighbour]; !visited {
+			if index[neighbour] == 0 {
 				visit(neighbour)
 				low[node] = min(low[node], low[neighbour])
-			} else if _, assigned := component[neighbour]; !assigned {
+			} else if !done[neighbour] {
 				low[node] = min(low[node], index[neighbour])
 			}
 		}
@@ -82,23 +96,21 @@ func components(roads []Road) map[NodeID]int {
 		if low[node] != index[node] {
 			return
 		}
-		for {
-			last := stack[len(stack)-1]
-			stack = stack[:len(stack)-1]
-			component[last] = count
-			if last == node {
-				break
-			}
+		component := stack[start:]
+		for _, member := range component {
+			done[member] = true
 		}
-		count++
+		if len(component) > len(largest) {
+			largest = slices.Clone(component)
+		}
+		stack = stack[:start]
 	}
 
-	for _, r := range roads {
-		for _, node := range []NodeID{r.From, r.To} {
-			if _, visited := index[node]; !visited {
-				visit(node)
-			}
+	for node := range next {
+		if index[node] == 0 {
+			visit(node)
 		}
 	}
-	return component
+	slices.Sort(largest)
+	return largest
 }

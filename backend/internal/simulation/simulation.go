@@ -38,12 +38,18 @@ type vehicleState struct {
 	order          int
 	random         *rand.Rand
 	brakeStepsLeft int
+
+	// Vehicles on a trip leave at the end position of their last road.
+	// Other vehicles take random turns.
+	trip bool
+	end  float64
 }
 
 type roadState struct {
 	network.Road
-	length float64
-	next   []int
+	length   float64
+	next     []int
+	previous []int
 	// vehicles holds vehicle indexes sorted by position.
 	vehicles []int
 }
@@ -56,15 +62,20 @@ type Simulation struct {
 	roadIndex     map[string]int
 	vehicles      []vehicleState
 	accelerations []float64
+
+	demand    Demand
+	generator *generator
+	waiting   []vehicleState
+	arrived   int
 }
 
-// New creates a simulation. The seed determines the turns vehicles take.
-func New(roads []network.Road, vehicles []Vehicle, seed uint64) (*Simulation, error) {
+// New creates a simulation. The seed determines trips and random turns.
+func New(roads []network.Road, vehicles []Vehicle, demand Demand, seed uint64) (*Simulation, error) {
 	s := &Simulation{
-		seed:          seed,
-		initial:       slices.Clone(vehicles),
-		roadIndex:     make(map[string]int, len(roads)),
-		accelerations: make([]float64, len(vehicles)),
+		seed:      seed,
+		initial:   slices.Clone(vehicles),
+		roadIndex: make(map[string]int, len(roads)),
+		demand:    demand,
 	}
 	if err := s.addRoads(roads); err != nil {
 		return nil, err
@@ -72,10 +83,13 @@ func New(roads []network.Road, vehicles []Vehicle, seed uint64) (*Simulation, er
 	if err := s.validateVehicles(); err != nil {
 		return nil, err
 	}
+	if err := s.validateDemand(); err != nil {
+		return nil, err
+	}
 
 	s.Reset()
 	for i := range s.vehicles {
-		if _, gap, found := s.leader(i); found && gap <= 0 {
+		if _, gap, found := s.leader(&s.vehicles[i], s.vehicles[i].order+1); found && gap <= 0 {
 			return nil, fmt.Errorf("vehicle %d overlaps the vehicle ahead", s.vehicles[i].ID)
 		}
 	}
@@ -83,7 +97,6 @@ func New(roads []network.Road, vehicles []Vehicle, seed uint64) (*Simulation, er
 }
 
 func (s *Simulation) addRoads(roads []network.Road) error {
-	outgoing := make(map[network.NodeID][]int)
 	for i, r := range roads {
 		if _, exists := s.roadIndex[r.ID]; exists {
 			return fmt.Errorf("duplicate road %q", r.ID)
@@ -93,22 +106,15 @@ func (s *Simulation) addRoads(roads []network.Road) error {
 		}
 		s.roadIndex[r.ID] = i
 		s.roads = append(s.roads, roadState{Road: r, length: r.Length()})
-		outgoing[r.From] = append(outgoing[r.From], i)
 	}
 
-	for i := range s.roads {
-		r := &s.roads[i]
-		if len(outgoing[r.To]) == 0 {
-			return fmt.Errorf("road %q leads nowhere", r.ID)
+	for i, turns := range network.Turns(roads) {
+		if len(turns) == 0 {
+			return fmt.Errorf("road %q leads nowhere", roads[i].ID)
 		}
-		for _, next := range outgoing[r.To] {
-			if roads[next].To != r.From {
-				r.next = append(r.next, next)
-			}
-		}
-		// Vehicles turn back only when there is no other way.
-		if len(r.next) == 0 {
-			r.next = outgoing[r.To]
+		s.roads[i].next = turns
+		for _, next := range turns {
+			s.roads[next].previous = append(s.roads[next].previous, i)
 		}
 	}
 	return nil
@@ -149,26 +155,35 @@ func (s *Simulation) Reset() {
 		s.extendRoute(&s.vehicles[i])
 	}
 	s.sortVehicles()
+
+	s.waiting = nil
+	s.arrived = 0
+	s.generator = nil
+	if s.demand.VehiclesPerHour > 0 {
+		s.generator = s.newGenerator()
+	}
 }
 
 // Step advances the simulation by TimeStep.
 // All accelerations are computed before any vehicle moves.
 func (s *Simulation) Step() {
 	s.tick++
+	s.accelerations = s.accelerations[:0]
 	for i := range s.vehicles {
-		s.accelerations[i] = s.acceleration(i)
+		s.accelerations = append(s.accelerations, s.acceleration(&s.vehicles[i]))
 	}
 	for i := range s.vehicles {
 		s.move(&s.vehicles[i], s.accelerations[i])
 	}
+	s.removeArrived()
 	s.sortVehicles()
+	s.addTrips()
 }
 
-func (s *Simulation) acceleration(i int) float64 {
-	v := &s.vehicles[i]
+func (s *Simulation) acceleration(v *vehicleState) float64 {
 	desiredSpeed := v.Driver.SpeedFactor * s.roads[v.road].SpeedLimit
 	acceleration := v.Driver.freeAcceleration(v.Speed, desiredSpeed)
-	if leader, gap, found := s.leader(i); found {
+	if leader, gap, found := s.leader(v, v.order+1); found {
 		acceleration -= v.Driver.interaction(v.Speed, gap, s.vehicles[leader].Speed)
 	}
 	if v.brakeStepsLeft > 0 {
@@ -178,11 +193,11 @@ func (s *Simulation) acceleration(i int) float64 {
 }
 
 // leader finds the next vehicle along the route and the distance to its rear bumper.
-func (s *Simulation) leader(i int) (leader int, gap float64, found bool) {
-	v := &s.vehicles[i]
+// order is the place of the next vehicle on the current road.
+func (s *Simulation) leader(v *vehicleState, order int) (leader int, gap float64, found bool) {
 	road := &s.roads[v.road]
-	if v.order+1 < len(road.vehicles) {
-		leader = road.vehicles[v.order+1]
+	if order < len(road.vehicles) {
+		leader = road.vehicles[order]
 		ahead := &s.vehicles[leader]
 		return leader, ahead.Position - ahead.Length - v.Position, true
 	}
@@ -196,7 +211,7 @@ func (s *Simulation) leader(i int) (leader int, gap float64, found bool) {
 		if len(road.vehicles) > 0 {
 			leader = road.vehicles[0]
 			ahead := &s.vehicles[leader]
-			return leader, distance + ahead.Position - ahead.Length, leader != i
+			return leader, distance + ahead.Position - ahead.Length, ahead.ID != v.ID
 		}
 		distance += road.length
 	}
@@ -208,13 +223,27 @@ func (s *Simulation) move(v *vehicleState, acceleration float64) {
 	v.Position += v.Speed * TimeStep
 	v.brakeStepsLeft = max(0, v.brakeStepsLeft-1)
 
-	for v.Position >= s.roads[v.road].length {
+	for !v.hasArrived() && v.Position >= s.roads[v.road].length {
 		v.Position -= s.roads[v.road].length
 		v.road = v.route[0]
 		v.RoadID = s.roads[v.road].ID
 		v.route = slices.Delete(v.route, 0, 1)
-		s.extendRoute(v)
+		if !v.trip {
+			s.extendRoute(v)
+		}
 	}
+}
+
+func (v *vehicleState) hasArrived() bool {
+	return v.trip && len(v.route) == 0 && v.Position >= v.end
+}
+
+func (s *Simulation) removeArrived() {
+	before := len(s.vehicles)
+	s.vehicles = slices.DeleteFunc(s.vehicles, func(v vehicleState) bool {
+		return v.hasArrived()
+	})
+	s.arrived += before - len(s.vehicles)
 }
 
 // extendRoute adds random turns until the route covers the lookahead distance.
@@ -256,12 +285,10 @@ func (s *Simulation) sortVehicles() {
 	}
 }
 
-// Brake makes a vehicle brake for a few seconds. Unknown vehicles are ignored.
-func (s *Simulation) Brake(vehicleID int) {
-	for i := range s.vehicles {
-		if s.vehicles[i].ID == vehicleID {
-			s.vehicles[i].brakeStepsLeft = brakeSteps
-		}
+// Brake makes the vehicle that has been driving the longest brake for a few seconds.
+func (s *Simulation) Brake() {
+	if len(s.vehicles) > 0 {
+		s.vehicles[0].brakeStepsLeft = brakeSteps
 	}
 }
 
@@ -286,4 +313,14 @@ func (s *Simulation) Vehicles() []Vehicle {
 		vehicles[i] = v.Vehicle
 	}
 	return vehicles
+}
+
+// Waiting returns the number of vehicles that have no room to enter yet.
+func (s *Simulation) Waiting() int {
+	return len(s.waiting)
+}
+
+// Arrived returns the number of completed trips.
+func (s *Simulation) Arrived() int {
+	return s.arrived
 }

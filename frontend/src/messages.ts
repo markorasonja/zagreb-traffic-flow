@@ -16,6 +16,8 @@ export type Snapshot = {
   type: "snapshot";
   time: number;
   running: boolean;
+  waiting: number;
+  arrived: number;
   vehicles: Vehicle[];
 };
 

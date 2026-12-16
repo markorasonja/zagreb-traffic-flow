@@ -7,9 +7,9 @@ import (
 	"github.com/markorasonja/zagreb-traffic-flow/backend/internal/simulation"
 )
 
-func newZagreb(t *testing.T, vehicleCount int, seed uint64) *simulation.Simulation {
+func newZagreb(t *testing.T, vehiclesPerHour float64, seed uint64) *simulation.Simulation {
 	t.Helper()
-	sim, err := Zagreb(vehicleCount, seed)
+	sim, err := Zagreb(vehiclesPerHour, seed)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -28,8 +28,8 @@ func TestZagrebLoads(t *testing.T) {
 }
 
 func TestZagrebTrafficFlows(t *testing.T) {
-	sim := newZagreb(t, 100, 1)
-	run(sim, 300)
+	sim := newZagreb(t, 3000, 1)
+	run(sim, 1800)
 	total := 0.0
 	vehicles := sim.Vehicles()
 	for _, v := range vehicles {
@@ -38,25 +38,33 @@ func TestZagrebTrafficFlows(t *testing.T) {
 	if average := total / float64(len(vehicles)) * 3.6; average < 25 {
 		t.Errorf("average speed = %.1f km/h, want free flow", average)
 	}
+	if sim.Arrived() < 1200 {
+		t.Errorf("only %d trips were completed", sim.Arrived())
+	}
 }
 
 func TestZagrebIsReproducible(t *testing.T) {
-	a, b, other := newZagreb(t, 200, 1), newZagreb(t, 200, 1), newZagreb(t, 200, 2)
+	a, b, other := newZagreb(t, 3000, 1), newZagreb(t, 3000, 1), newZagreb(t, 3000, 2)
 	for _, sim := range []*simulation.Simulation{a, b, other} {
 		run(sim, 600)
 	}
-	if !reflect.DeepEqual(a.Vehicles(), b.Vehicles()) {
+	if !reflect.DeepEqual(a.Vehicles(), b.Vehicles()) || a.Arrived() != b.Arrived() {
 		t.Error("same seed gave different results")
 	}
 	if reflect.DeepEqual(a.Vehicles(), other.Vehicles()) {
 		t.Error("different seeds gave the same result")
 	}
+
+	want := a.Vehicles()
+	a.Reset()
+	run(a, 600)
+	if !reflect.DeepEqual(a.Vehicles(), want) {
+		t.Error("reset gave a different result")
+	}
 }
 
-func TestZagrebRejectsInvalidVehicleCount(t *testing.T) {
-	for _, count := range []int{-1, 100000} {
-		if _, err := Zagreb(count, 1); err == nil {
-			t.Errorf("%d vehicles: expected an error", count)
-		}
+func TestZagrebRejectsNegativeDemand(t *testing.T) {
+	if _, err := Zagreb(-1, 1); err == nil {
+		t.Error("expected an error")
 	}
 }
