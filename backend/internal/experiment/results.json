@@ -1,0 +1,936 @@
+{
+ "minutes": 60,
+ "noise": 33,
+ "bridges": [
+  {
+   "name": "Obilaznica, Ivanja Reka",
+   "median": 1397,
+   "low": 1196,
+   "high": 1648,
+   "worst": 1,
+   "vehicles": 4654
+  },
+  {
+   "name": "Obilaznica, Zaprešić",
+   "median": 856,
+   "low": 691,
+   "high": 1040,
+   "worst": 0,
+   "vehicles": 3566
+  },
+  {
+   "name": "Jankomirski most",
+   "median": 774,
+   "low": 581,
+   "high": 992,
+   "worst": 0,
+   "vehicles": 3958
+  },
+  {
+   "name": "Jadranski most",
+   "median": 742,
+   "low": 461,
+   "high": 997,
+   "worst": 0,
+   "vehicles": 2935
+  },
+  {
+   "name": "Most mladosti",
+   "median": 719,
+   "low": 481,
+   "high": 898,
+   "worst": 0,
+   "vehicles": 3109
+  },
+  {
+   "name": "Domovinski most",
+   "median": 538,
+   "low": 383,
+   "high": 658,
+   "worst": 0,
+   "vehicles": 2374
+  },
+  {
+   "name": "Most slobode",
+   "median": 227,
+   "low": 62,
+   "high": 315,
+   "worst": 0,
+   "vehicles": 1518
+  },
+  {
+   "name": "Podsusedski most",
+   "median": 115,
+   "low": -13,
+   "high": 262,
+   "worst": 0,
+   "vehicles": 598
+  }
+ ],
+ "variants": [
+  {
+   "settings": {
+    "demand": 0.86,
+    "weather": "dry",
+    "pedestrians": 1.79,
+    "incidents": 1.8,
+    "transit": true,
+    "cycle": 63,
+    "informed": 0.41,
+    "caution": 1.06
+   },
+   "hour": 12,
+   "seed": 1,
+   "base": 14583,
+   "extra": [
+    -13,
+    623,
+    487,
+    123,
+    521,
+    383,
+    1211,
+    799
+   ],
+   "vehicles": [
+    414,
+    3699,
+    2216,
+    1247,
+    2593,
+    1947,
+    4315,
+    3128
+   ],
+   "control": 30
+  },
+  {
+   "settings": {
+    "demand": 0.94,
+    "weather": "dry",
+    "pedestrians": 1,
+    "incidents": 1.78,
+    "transit": true,
+    "cycle": 89,
+    "informed": 0.69,
+    "caution": 1
+   },
+   "hour": 16,
+   "seed": 2,
+   "base": 29931,
+   "extra": [
+    263,
+    919,
+    1063,
+    314,
+    724,
+    601,
+    1815,
+    1236
+   ],
+   "vehicles": [
+    898,
+    4327,
+    3459,
+    1828,
+    3492,
+    2666,
+    5088,
+    4136
+   ],
+   "control": -68
+  },
+  {
+   "settings": {
+    "demand": 0.75,
+    "weather": "dry",
+    "pedestrians": 1.1,
+    "incidents": 0.64,
+    "transit": true,
+    "cycle": 89,
+    "informed": 0.39,
+    "caution": 1
+   },
+   "hour": 12,
+   "seed": 3,
+   "base": 11287,
+   "extra": [
+    25,
+    554,
+    295,
+    56,
+    380,
+    298,
+    1159,
+    733
+   ],
+   "vehicles": [
+    341,
+    3462,
+    2066,
+    1150,
+    2163,
+    1710,
+    3877,
+    2790
+   ],
+   "control": -16
+  },
+  {
+   "settings": {
+    "demand": 0.82,
+    "weather": "dry",
+    "pedestrians": 1.33,
+    "incidents": 1.58,
+    "transit": true,
+    "cycle": 115,
+    "informed": 0.18,
+    "caution": 0.93
+   },
+   "hour": 7,
+   "seed": 4,
+   "base": 15438,
+   "extra": [
+    -22,
+    670,
+    461,
+    170,
+    730,
+    389,
+    1196,
+    808
+   ],
+   "vehicles": [
+    530,
+    3724,
+    2609,
+    1464,
+    3179,
+    2152,
+    4091,
+    3409
+   ],
+   "control": -26
+  },
+  {
+   "settings": {
+    "demand": 0.8,
+    "weather": "dry",
+    "pedestrians": 2,
+    "incidents": 1.15,
+    "transit": true,
+    "cycle": 76,
+    "informed": 0.73,
+    "caution": 0.99
+   },
+   "hour": 7.5,
+   "seed": 5,
+   "base": 19192,
+   "extra": [
+    26,
+    630,
+    582,
+    91,
+    481,
+    515,
+    1546,
+    747
+   ],
+   "vehicles": [
+    429,
+    3873,
+    2644,
+    1452,
+    2933,
+    2452,
+    4823,
+    3576
+   ],
+   "control": -85
+  },
+  {
+   "settings": {
+    "demand": 0.99,
+    "weather": "dry",
+    "pedestrians": 1.68,
+    "incidents": 1.38,
+    "transit": true,
+    "cycle": 78,
+    "informed": 0.52,
+    "caution": 1.12
+   },
+   "hour": 15.5,
+   "seed": 6,
+   "base": 33859,
+   "extra": [
+    163,
+    952,
+    940,
+    200,
+    618,
+    538,
+    1610,
+    1008
+   ],
+   "vehicles": [
+    927,
+    4235,
+    3552,
+    1756,
+    3349,
+    2761,
+    4591,
+    4077
+   ],
+   "control": 12
+  },
+  {
+   "settings": {
+    "demand": 0.8,
+    "weather": "rain",
+    "pedestrians": 1.37,
+    "incidents": 1.43,
+    "transit": true,
+    "cycle": 78,
+    "informed": 0.6,
+    "caution": 0.99
+   },
+   "hour": 7.5,
+   "seed": 7,
+   "base": 19930,
+   "extra": [
+    106,
+    708,
+    715,
+    227,
+    719,
+    484,
+    1236,
+    696
+   ],
+   "vehicles": [
+    564,
+    3778,
+    2847,
+    1461,
+    3108,
+    2396,
+    4448,
+    3315
+   ],
+   "control": 68
+  },
+  {
+   "settings": {
+    "demand": 0.87,
+    "weather": "dry",
+    "pedestrians": 1.1,
+    "incidents": 0.84,
+    "transit": true,
+    "cycle": 113,
+    "informed": 0.11,
+    "caution": 1.06
+   },
+   "hour": 7,
+   "seed": 8,
+   "base": 16756,
+   "extra": [
+    204,
+    847,
+    690,
+    283,
+    913,
+    620,
+    1292,
+    953
+   ],
+   "vehicles": [
+    626,
+    3778,
+    2786,
+    1476,
+    3235,
+    2337,
+    4737,
+    3425
+   ],
+   "control": -21
+  },
+  {
+   "settings": {
+    "demand": 0.83,
+    "weather": "dry",
+    "pedestrians": 1.49,
+    "incidents": 0.78,
+    "transit": true,
+    "cycle": 62,
+    "informed": 0.47,
+    "caution": 0.93
+   },
+   "hour": 15.5,
+   "seed": 9,
+   "base": 23270,
+   "extra": [
+    -50,
+    765,
+    764,
+    270,
+    560,
+    621,
+    1447,
+    1084
+   ],
+   "vehicles": [
+    596,
+    4300,
+    2966,
+    1651,
+    2878,
+    2447,
+    5052,
+    3712
+   ],
+   "control": -63
+  },
+  {
+   "settings": {
+    "demand": 1,
+    "weather": "fog",
+    "pedestrians": 0.75,
+    "incidents": 1.96,
+    "transit": true,
+    "cycle": 65,
+    "informed": 0.43,
+    "caution": 1.05
+   },
+   "hour": 15.5,
+   "seed": 10,
+   "base": 41235,
+   "extra": [
+    343,
+    959,
+    857,
+    227,
+    482,
+    184,
+    1303,
+    644
+   ],
+   "vehicles": [
+    801,
+    3403,
+    3251,
+    1651,
+    2826,
+    2135,
+    4482,
+    3179
+   ],
+   "control": -80
+  },
+  {
+   "settings": {
+    "demand": 0.82,
+    "weather": "rain",
+    "pedestrians": 1.85,
+    "incidents": 1.79,
+    "transit": true,
+    "cycle": 102,
+    "informed": 0.65,
+    "caution": 0.99
+   },
+   "hour": 12,
+   "seed": 11,
+   "base": 14453,
+   "extra": [
+    58,
+    511,
+    481,
+    171,
+    506,
+    470,
+    1350,
+    708
+   ],
+   "vehicles": [
+    338,
+    3535,
+    2285,
+    1267,
+    2364,
+    1891,
+    4160,
+    3034
+   ],
+   "control": -33
+  },
+  {
+   "settings": {
+    "demand": 0.97,
+    "weather": "rain",
+    "pedestrians": 1.37,
+    "incidents": 1.91,
+    "transit": true,
+    "cycle": 109,
+    "informed": 0.28,
+    "caution": 1.03
+   },
+   "hour": 16,
+   "seed": 12,
+   "base": 35628,
+   "extra": [
+    262,
+    1072,
+    1023,
+    273,
+    800,
+    400,
+    1420,
+    963
+   ],
+   "vehicles": [
+    947,
+    3963,
+    3388,
+    1463,
+    3707,
+    2690,
+    4596,
+    3941
+   ],
+   "control": -19
+  },
+  {
+   "settings": {
+    "demand": 0.88,
+    "weather": "dry",
+    "pedestrians": 1.46,
+    "incidents": 1.08,
+    "transit": true,
+    "cycle": 70,
+    "informed": 0.68,
+    "caution": 1.12
+   },
+   "hour": 7.5,
+   "seed": 13,
+   "base": 22681,
+   "extra": [
+    202,
+    685,
+    809,
+    315,
+    778,
+    649,
+    1514,
+    730
+   ],
+   "vehicles": [
+    540,
+    4075,
+    3072,
+    1603,
+    3348,
+    2248,
+    4933,
+    3646
+   ],
+   "control": 123
+  },
+  {
+   "settings": {
+    "demand": 0.87,
+    "weather": "dry",
+    "pedestrians": 1.3,
+    "incidents": 1.31,
+    "transit": true,
+    "cycle": 67,
+    "informed": 0.44,
+    "caution": 0.94
+   },
+   "hour": 12,
+   "seed": 14,
+   "base": 13443,
+   "extra": [
+    51,
+    651,
+    476,
+    141,
+    477,
+    430,
+    1324,
+    947
+   ],
+   "vehicles": [
+    391,
+    3851,
+    2261,
+    1418,
+    2538,
+    1947,
+    4264,
+    3246
+   ],
+   "control": -36
+  },
+  {
+   "settings": {
+    "demand": 0.99,
+    "weather": "dry",
+    "pedestrians": 0.65,
+    "incidents": 0.91,
+    "transit": true,
+    "cycle": 95,
+    "informed": 0.89,
+    "caution": 0.92
+   },
+   "hour": 7,
+   "seed": 15,
+   "base": 22782,
+   "extra": [
+    166,
+    774,
+    942,
+    431,
+    895,
+    642,
+    1543,
+    768
+   ],
+   "vehicles": [
+    640,
+    4051,
+    3139,
+    1561,
+    3484,
+    2812,
+    5069,
+    3852
+   ],
+   "control": 20
+  },
+  {
+   "settings": {
+    "demand": 0.86,
+    "weather": "dry",
+    "pedestrians": 1.51,
+    "incidents": 1.3,
+    "transit": true,
+    "cycle": 84,
+    "informed": 0.76,
+    "caution": 0.97
+   },
+   "hour": 7,
+   "seed": 16,
+   "base": 17652,
+   "extra": [
+    21,
+    581,
+    420,
+    62,
+    547,
+    479,
+    1260,
+    691
+   ],
+   "vehicles": [
+    504,
+    4080,
+    2867,
+    1575,
+    3051,
+    2416,
+    4836,
+    3463
+   ],
+   "control": 38
+  },
+  {
+   "settings": {
+    "demand": 0.95,
+    "weather": "dry",
+    "pedestrians": 0.55,
+    "incidents": 0.64,
+    "transit": true,
+    "cycle": 106,
+    "informed": 0.67,
+    "caution": 0.92
+   },
+   "hour": 12,
+   "seed": 17,
+   "base": 15804,
+   "extra": [
+    139,
+    742,
+    677,
+    254,
+    703,
+    623,
+    1648,
+    1030
+   ],
+   "vehicles": [
+    377,
+    4034,
+    2720,
+    1472,
+    2815,
+    2227,
+    4920,
+    3502
+   ],
+   "control": 42
+  },
+  {
+   "settings": {
+    "demand": 0.77,
+    "weather": "rain",
+    "pedestrians": 0.56,
+    "incidents": 0.67,
+    "transit": true,
+    "cycle": 90,
+    "informed": 0.71,
+    "caution": 1.08
+   },
+   "hour": 7.5,
+   "seed": 18,
+   "base": 19114,
+   "extra": [
+    115,
+    647,
+    693,
+    211,
+    653,
+    454,
+    1205,
+    728
+   ],
+   "vehicles": [
+    452,
+    3747,
+    2727,
+    1403,
+    2850,
+    2272,
+    4156,
+    3404
+   ],
+   "control": -49
+  },
+  {
+   "settings": {
+    "demand": 0.94,
+    "weather": "dry",
+    "pedestrians": 1.68,
+    "incidents": 1.64,
+    "transit": true,
+    "cycle": 109,
+    "informed": 0.48,
+    "caution": 1.11
+   },
+   "hour": 15.5,
+   "seed": 19,
+   "base": 28027,
+   "extra": [
+    209,
+    834,
+    947,
+    377,
+    800,
+    658,
+    1595,
+    856
+   ],
+   "vehicles": [
+    664,
+    4495,
+    3329,
+    1612,
+    3695,
+    2746,
+    4903,
+    4057
+   ],
+   "control": -4
+  },
+  {
+   "settings": {
+    "demand": 0.82,
+    "weather": "dry",
+    "pedestrians": 0.66,
+    "incidents": 1.3,
+    "transit": true,
+    "cycle": 117,
+    "informed": 0.17,
+    "caution": 0.98
+   },
+   "hour": 7.5,
+   "seed": 20,
+   "base": 17256,
+   "extra": [
+    39,
+    874,
+    742,
+    213,
+    930,
+    492,
+    1418,
+    873
+   ],
+   "vehicles": [
+    542,
+    3967,
+    2877,
+    1477,
+    3306,
+    2344,
+    4786,
+    3527
+   ],
+   "control": 7
+  },
+  {
+   "settings": {
+    "demand": 0.88,
+    "weather": "fog",
+    "pedestrians": 0.54,
+    "incidents": 1,
+    "transit": true,
+    "cycle": 110,
+    "informed": 0.49,
+    "caution": 1.12
+   },
+   "hour": 7.5,
+   "seed": 21,
+   "base": 26922,
+   "extra": [
+    125,
+    802,
+    682,
+    253,
+    688,
+    584,
+    1004,
+    628
+   ],
+   "vehicles": [
+    578,
+    3561,
+    3012,
+    1494,
+    3271,
+    2425,
+    4307,
+    3267
+   ],
+   "control": -30
+  },
+  {
+   "settings": {
+    "demand": 0.86,
+    "weather": "dry",
+    "pedestrians": 1.3,
+    "incidents": 1.64,
+    "transit": true,
+    "cycle": 68,
+    "informed": 0.14,
+    "caution": 0.93
+   },
+   "hour": 15.5,
+   "seed": 22,
+   "base": 23659,
+   "extra": [
+    111,
+    992,
+    997,
+    306,
+    845,
+    690,
+    1356,
+    1017
+   ],
+   "vehicles": [
+    554,
+    4297,
+    3216,
+    1703,
+    3180,
+    2507,
+    5142,
+    3769
+   ],
+   "control": -74
+  },
+  {
+   "settings": {
+    "demand": 0.96,
+    "weather": "dry",
+    "pedestrians": 1.84,
+    "incidents": 1.56,
+    "transit": true,
+    "cycle": 87,
+    "informed": 0.55,
+    "caution": 0.92
+   },
+   "hour": 16,
+   "seed": 23,
+   "base": 32030,
+   "extra": [
+    51,
+    987,
+    987,
+    305,
+    822,
+    610,
+    2030,
+    1040
+   ],
+   "vehicles": [
+    901,
+    4427,
+    3563,
+    1580,
+    3738,
+    2949,
+    5314,
+    4298
+   ],
+   "control": 30
+  },
+  {
+   "settings": {
+    "demand": 1.03,
+    "weather": "dry",
+    "pedestrians": 1.2,
+    "incidents": 1.19,
+    "transit": true,
+    "cycle": 67,
+    "informed": 0.49,
+    "caution": 1.1
+   },
+   "hour": 7.5,
+   "seed": 24,
+   "base": 29307,
+   "extra": [
+    156,
+    1044,
+    860,
+    61,
+    898,
+    664,
+    1397,
+    885
+   ],
+   "vehicles": [
+    786,
+    4322,
+    3590,
+    1661,
+    3514,
+    2487,
+    4810,
+    3834
+   ],
+   "control": 19
+  }
+ ]
+}
